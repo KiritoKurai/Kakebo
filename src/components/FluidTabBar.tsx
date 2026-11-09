@@ -61,7 +61,7 @@ export function FluidTabBar({ state, navigation }: BottomTabBarProps) {
         styles.bar,
         {
           bottom: insets.bottom + 10,
-          backgroundColor: isDark ? 'rgba(24,33,52,0.88)' : 'rgba(255,255,255,0.92)',
+          backgroundColor: isDark ? 'rgba(24,33,52,0.97)' : 'rgba(255,255,255,0.97)',
           borderColor: isDark ? 'rgba(255,255,255,0.10)' : 'rgba(90,110,160,0.18)',
         },
       ]}
