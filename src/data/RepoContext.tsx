@@ -30,6 +30,7 @@ export interface KakeboContextValue {
   period: Period;
   periodOffset: number;
   periodTxs: Transaction[];
+  currentPeriodTxs: Transaction[];
   basis: number | null;
   currentPeriod: Period;
   currentBasis: number | null;
@@ -87,6 +88,8 @@ export function KakeboProvider({ children }: { children: React.ReactNode }) {
   const [recurring, setRecurring] = useState<RecurringRule[]>([]);
   const [periodOffset, setPeriodOffset] = useState(0);
   const [periodTxs, setPeriodTxs] = useState<Transaction[]>([]);
+  const [currentPeriodTxs, setCurrentPeriodTxs] = useState<Transaction[]>([]);
+  const periodRequest = useRef(0);
   const [basisMap, setBasisMap] = useState<Record<string, number>>({});
   const [loadSeq, setLoadSeq] = useState(0);
   const initDone = useRef(false);
@@ -105,9 +108,16 @@ export function KakeboProvider({ children }: { children: React.ReactNode }) {
   }, [currentPeriod, periodOffset, startDay]);
 
   const loadPeriod = useCallback(async (p: Period) => {
-    const txs = await repo.txBetween(p.start, p.end);
+    const request = ++periodRequest.current;
+    const selected = repo.txBetween(p.start, p.end);
+    const current = p.start === currentPeriod.start && p.end === currentPeriod.end
+      ? selected : repo.txBetween(currentPeriod.start, currentPeriod.end);
+    const [txs, currentTxs] = await Promise.all([selected, current]);
+    // Una consulta anterior no pot sobreescriure el mes triat més recent.
+    if (request !== periodRequest.current) return;
     setPeriodTxs(txs);
-  }, []);
+    setCurrentPeriodTxs(currentTxs);
+  }, [currentPeriod.start, currentPeriod.end]);
 
   const reload = useCallback(async () => {
     const [s, acc, cat, g, r] = await Promise.all([
@@ -134,6 +144,12 @@ export function KakeboProvider({ children }: { children: React.ReactNode }) {
         const rules = await repo.listRecurring();
         const today = todayStr();
         for (const r of rules) {
+          // Regles creades amb versions antigues sense data inicial:
+          // fixa una base segura abans de generar cap moviment.
+          if (r.lastGeneratedDate == null) {
+            await repo.markRecurringGenerated(r.id, today);
+            continue;
+          }
           if (!r.active) continue;
           const due = pendingOccurrences(r, today);
           for (const date of due) {
@@ -162,7 +178,7 @@ export function KakeboProvider({ children }: { children: React.ReactNode }) {
     ready, settings, accounts,
     categories: categories.filter((c) => !c.archived),
     allCategories: categories,
-    goals, recurring, period, periodOffset, periodTxs, basis, currentPeriod, currentBasis,
+    goals, recurring, period, periodOffset, periodTxs, currentPeriodTxs, basis, currentPeriod, currentBasis,
     setPeriodOffset,
     reload,
     fetchTxs: (start, end) => repo.txBetween(start, end),
