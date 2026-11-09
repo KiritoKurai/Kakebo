@@ -43,7 +43,7 @@ export function ResumScreen() {
   const [editingBasis, setEditingBasis] = useState(false);
 
   const period = k.currentPeriod;
-  const txs = k.periodTxs;
+  const txs = k.currentPeriodTxs;
   const { incomeCents, expenseCents } = useMemo(() => totals(txs), [txs]);
   const today = todayStr();
 
@@ -98,7 +98,7 @@ export function ResumScreen() {
     return () => {
       alive = false;
     };
-  }, [period.key, k.settings.monthStartDay, k.periodTxs.length]);
+  }, [period.key, k.settings.monthStartDay, k.currentPeriodTxs.length]);
 
   const currentByCat = useMemo(() => byCategory(txs, 'despesa'), [txs]);
   // Ritme habitual: només despesa variable (els fixos recurrents com el lloguer
@@ -365,7 +365,7 @@ export function ResumScreen() {
 
       {/* Últims moviments */}
       <SectionTitle title="Últims moviments" right={
-        <Pressable onPress={() => nav.navigate('Moviments')}>
+        <Pressable onPress={() => { k.setPeriodOffset(0); nav.navigate('Moviments'); }}>
           <Text style={{ color: palette.primary, fontSize: 13, fontWeight: '600' }}>Veure'ls tots</Text>
         </Pressable>
       } />
