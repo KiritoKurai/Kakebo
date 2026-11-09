@@ -217,8 +217,10 @@ export async function upsertRecurring(r: Omit<RecurringRule, 'id'> & { id?: numb
     return r.id;
   }
   const res = await db.runAsync(
-    'INSERT INTO recurring(type, amount_cents, category_id, account_id, day_of_month, note, active) VALUES(?,?,?,?,?,?,?)',
-    r.type, r.amountCents, r.categoryId, r.accountId, r.dayOfMonth, r.note, r.active ? 1 : 0,
+    // Una regla nova comença avui: mai no recupera mesos anteriors.
+    // Conservem una marca explícita per a imports/restauracions internes.
+    'INSERT INTO recurring(type, amount_cents, category_id, account_id, day_of_month, note, active, last_generated_date) VALUES(?,?,?,?,?,?,?,?)',
+    r.type, r.amountCents, r.categoryId, r.accountId, r.dayOfMonth, r.note, r.active ? 1 : 0, r.lastGeneratedDate ?? todayStr(),
   );
   return res.lastInsertRowId;
 }
