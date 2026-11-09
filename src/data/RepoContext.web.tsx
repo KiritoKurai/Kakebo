@@ -30,6 +30,7 @@ export interface KakeboContextValue {
   period: Period;
   periodOffset: number;
   periodTxs: Transaction[];
+  currentPeriodTxs: Transaction[];
   basis: number | null;
   currentPeriod: Period;
   currentBasis: number | null;
@@ -212,6 +213,7 @@ export function KakeboProvider({ children }: { children: React.ReactNode }) {
     categories: categories.filter((c) => !c.archived),
     allCategories: categories,
     goals, recurring, period, periodOffset, periodTxs,
+    currentPeriodTxs: txs.filter((t) => t.date >= currentPeriod.start && t.date <= currentPeriod.end).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.id - a.id),
     basis: basisMap[period.key] ?? null,
     currentPeriod,
     currentBasis: basisMap[currentPeriod.key] ?? null,
