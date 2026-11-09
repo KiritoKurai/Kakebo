@@ -82,7 +82,7 @@ export function FixosScreen() {
         {creating ? (
           <Card style={{ gap: 12 }}>
             <TypeToggle value={type} onChange={(t) => { setType(t); setCategoryId(null); }} />
-            <Text style={styles.amount}>
+            <Text style={[styles.amount, { color: palette.text }]}>
               {amountInputDisplay(digits)} €
             </Text>
             <Keypad value={digits} onChange={setDigits} keyHeight={44} />
