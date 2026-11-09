@@ -72,39 +72,45 @@ export function CategoriesScreen() {
             <View style={[styles.rowIcon, { backgroundColor: c.color + '22' }]}>
               <Icon name={c.icon} size={19} color={c.color} />
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: palette.text, fontSize: 15, fontWeight: '600' }}>{c.name}</Text>
-              <Text style={{ color: palette.textFaint, fontSize: 12 }}>
-                {c.budgetCents != null ? `Pressupost: ${formatCentsCompact(c.budgetCents)}/mes` : 'Sense pressupost'}
-              </Text>
+            <View style={{ flex: 1, gap: 8 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Text style={{ flex: 1, color: palette.text, fontSize: 15, fontWeight: '600' }} numberOfLines={2}>{c.name}</Text>
+                <Pressable hitSlop={10} onPress={() => startEdit(c)} style={{ padding: 6 }} accessibilityLabel={`Edita ${c.name}`}>
+                  <Icon name="pencil" size={16} color={palette.textSoft} />
+                </Pressable>
+                <Pressable
+                  hitSlop={10}
+                  style={{ padding: 6 }}
+                  accessibilityLabel={`Arxiva ${c.name}`}
+                  onPress={() =>
+                    Alert.alert(c.name, 'Què vols fer?', [
+                      { text: 'Cancel·la', style: 'cancel' },
+                      {
+                        text: 'Arxiva',
+                        style: 'destructive',
+                        onPress: () => k.saveCategory({ ...c, archived: true }),
+                      },
+                    ])
+                  }
+                >
+                  <Icon name="close" size={16} color={palette.textFaint} />
+                </Pressable>
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <Text style={{ color: palette.textFaint, fontSize: 12 }}>
+                  {c.budgetCents != null ? `Pressupost: ${formatCentsCompact(c.budgetCents)}/mes` : 'Sense pressupost'}
+                </Text>
+                {c.kind === 'despesa' ? (
+                  <PillButton
+                    small
+                    kind="soft"
+                    icon="euro"
+                    label={c.budgetCents != null ? formatCentsCompact(c.budgetCents) : 'Posa límit'}
+                    onPress={() => { setBudgetFor(c); setBudgetDigits(c.budgetCents ? String(c.budgetCents) : ''); }}
+                  />
+                ) : null}
+              </View>
             </View>
-            {c.kind === 'despesa' ? (
-              <PillButton
-                small
-                kind="soft"
-                icon="euro"
-                label={c.budgetCents != null ? formatCentsCompact(c.budgetCents) : 'Posa límit'}
-                onPress={() => { setBudgetFor(c); setBudgetDigits(c.budgetCents ? String(c.budgetCents) : ''); }}
-              />
-            ) : null}
-            <Pressable hitSlop={10} onPress={() => startEdit(c)} style={{ padding: 4 }} accessibilityLabel={`Edita ${c.name}`}>
-              <Icon name="pencil" size={16} color={palette.textSoft} />
-            </Pressable>
-            <Pressable
-              hitSlop={10}
-              onPress={() =>
-                Alert.alert(c.name, 'Què vols fer?', [
-                  { text: 'Cancel·la', style: 'cancel' },
-                  {
-                    text: 'Arxiva',
-                    style: 'destructive',
-                    onPress: () => k.saveCategory({ ...c, archived: true }),
-                  },
-                ])
-              }
-            >
-              <Icon name="close" size={16} color={palette.textFaint} />
-            </Pressable>
           </View>
         ))}
       </Card>
