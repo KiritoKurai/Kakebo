@@ -120,3 +120,29 @@ test('restore corrupte falla atòmicament, no es perd res', async () => {
   expect(after.accounts.length).toBe(before.accounts.length);
   expect(after.goals.length).toBe(before.goals.length);
 });
+
+
+test('fix nou: data inicial avui, cap retroactiu i següent mes una sola vegada', async () => {
+  jest.useFakeTimers().setSystemTime(new Date(2026, 10, 9, 12));
+  try {
+    const accs = await repo.listAccounts();
+    const cat = (await repo.listCategories()).find((c) => c.kind === 'despesa')!;
+    for (const dayOfMonth of [1, 9, 28]) {
+      const rid = await repo.upsertRecurring({ type: 'despesa', amountCents: 1140, categoryId: cat.id, accountId: accs[0].id, dayOfMonth, note: 'prova nou fix', active: true, lastGeneratedDate: null });
+      const rule = (await repo.listRecurring()).find((r) => r.id === rid)!;
+      expect(rule.lastGeneratedDate).toBe('2026-11-09');
+      expect(pendingOccurrences(rule, '2026-11-09')).toEqual([]);
+      const due = pendingOccurrences(rule, '2026-12-28');
+      expect(due.every((date) => date > '2026-11-09')).toBe(true);
+      expect(due).toContain(`2026-12-${String(dayOfMonth).padStart(2, '0')}`);
+      for (const date of due) await repo.markRecurringGenerated(rid, date);
+      const updated = (await repo.listRecurring()).find((r) => r.id === rid)!;
+      expect(pendingOccurrences(updated, '2026-12-28')).toEqual([]);
+      await repo.upsertRecurring({ ...updated, amountCents: 1200 });
+      expect((await repo.listRecurring()).find((r) => r.id === rid)!.lastGeneratedDate).toBe(updated.lastGeneratedDate);
+      await repo.deleteRecurring(rid);
+    }
+  } finally {
+    jest.useRealTimers();
+  }
+});
