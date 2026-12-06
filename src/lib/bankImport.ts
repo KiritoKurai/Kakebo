@@ -6,7 +6,7 @@
 //   Titular;IBAN;Període;Saldo disponible
 //   Nom;ES29...;01/11/2026-30/11/2026;3265.91
 //   Concepte;Data;Import;Saldo
-//   MERCADONA C/AGER;12/11/2026;-59.63;3.031,39EUR
+//   SUPERMERCAT;12/11/2026;-45.10;653,70EUR
 //   ;;;
 
 import { Category, Transaction, TxType } from '../data/types';
