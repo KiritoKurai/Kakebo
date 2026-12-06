@@ -1,0 +1,77 @@
+{
+  "expo": {
+    "name": "Kakebo",
+    "slug": "kakebo",
+    "version": "1.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "kakebo",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "backgroundColor": "#090C13",
+    "android": {
+      "package": "com.kiritokurai.kakebo",
+      "versionCode": 2,
+      "adaptiveIcon": {
+        "backgroundColor": "#090C13",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "intentFilters": [
+        {
+          "action": "SEND",
+          "category": [
+            "DEFAULT"
+          ],
+          "data": [
+            {
+              "mimeType": "text/*"
+            },
+            {
+              "mimeType": "application/csv"
+            },
+            {
+              "mimeType": "application/vnd.ms-excel"
+            },
+            {
+              "mimeType": "application/octet-stream"
+            }
+          ]
+        },
+        {
+          "action": "VIEW",
+          "category": [
+            "DEFAULT"
+          ],
+          "data": [
+            {
+              "scheme": "content",
+              "mimeType": "text/*"
+            },
+            {
+              "scheme": "content",
+              "mimeType": "application/csv"
+            }
+          ]
+        }
+      ]
+    },
+    "plugins": [
+      "expo-sqlite",
+      "expo-sharing",
+      "expo-font"
+    ],
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "c06bf049-b0fd-4cdd-a915-2aadf3043e21"
+      }
+    },
+    "owner": "kiritokurai"
+  }
+}
