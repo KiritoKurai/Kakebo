@@ -64,7 +64,7 @@ jobs:
         run: |
           npx expo prebuild --platform android --no-install
           echo "sdk.dir=$ANDROID_HOME" > android/local.properties
-          echo "org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g" >> android/gradle.properties
+          printf "\norg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g\n" >> android/gradle.properties
 
       - name: Gradle assembleRelease
         working-directory: android
