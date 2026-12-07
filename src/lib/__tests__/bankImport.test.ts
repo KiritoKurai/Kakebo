@@ -8,6 +8,7 @@ import {
 } from '../bankImport';
 import { DEFAULT_CATEGORIES } from '../seed';
 import { Category, Transaction } from '../../data/types';
+import { incomeForBasis } from '../finance';
 
 const csv = fs.readFileSync(path.join(__dirname, 'fixtures', 'caixabank-nov.csv'), 'utf8');
 const cats: Category[] = DEFAULT_CATEGORIES.map((c, i) => ({
@@ -37,6 +38,8 @@ describe('lectura CSV CaixaBankNow', () => {
     expect(parseSignedAmount('1795.5')).toBe(179550);
     expect(parseSignedAmount('3.031,39EUR')).toBe(303139);
     expect(parseSignedAmount('-1.234,56')).toBe(-123456);
+    expect(parseSignedAmount('-1,234.56')).toBe(-123456);
+    expect(parseSignedAmount('-575.10')).toBe(-57510);
     expect(parseSignedAmount('abc')).toBeNull();
     expect(parseBankDate('05/11/2026')).toBe('2026-11-05');
     expect(parseBankDate('2026-11-05')).toBeNull();
@@ -119,4 +122,36 @@ test('nota llegible', () => {
   expect(prettyConcept('MERCADONA C/MAJOR')).toBe('Mercadona C/Major');
   expect(prettyConcept('comewel.com')).toBe('comewel.com');
   expect(normalizeConcept('  Àrea  café ')).toBe('AREA CAFE');
+});
+
+describe('CSV d\'ING', () => {
+  const ing = parseBankCsv(fs.readFileSync(path.join(__dirname, 'fixtures', 'ing-nov.csv'), 'utf8'));
+  const row = (start: string) => ing.rows.find((r) => r.concept.startsWith(start))!;
+  const cat = (start: string) => catName(suggestCategory(row(start), {}, cats).categoryId);
+
+  test('llegeix capçalera, metadades i imports amb coma de separador', () => {
+    expect(ing.errors).toEqual([]);
+    expect(ing.rows).toHaveLength(8);
+    expect(ing.iban).toBe('00000000000000001234');
+    expect(ing.holder).toBe('TITULAR PROVA');
+    expect(row('Cargo cuota')).toMatchObject({ type: 'despesa', amountCents: 50000, date: '2026-12-01', bankCategory: 'HOGAR / HIPOTECA' });
+    expect(row('Compra en SUPER')).toMatchObject({ amountCents: 123456 });
+  });
+
+  test('categories: concepte i, si no n\'hi ha prou, la categoria d\'ING', () => {
+    expect(cat('Cargo cuota')).toBe('Habitatge');
+    expect(cat('Recibo OPERADORA')).toBe('Habitatge');
+    expect(cat('Recibo ELECTRICA')).toBe('Habitatge');
+    expect(cat('Cargo prima seguro')).toBe('Salut');
+    expect(cat('Compra en SUPER')).toBe('Menjar i casa');
+    expect(cat('Traspaso interno')).toBe('Altres ingressos');
+    expect(cat('Transferencia emitida')).toBe('Altres');
+  });
+
+  test('la nòmina d\'ING (transferència de l\'empresa) va a Nòmina i compta per a la base', () => {
+    expect(cat('Transferencia recibida de EMPRESA')).toBe('Nòmina');
+    const nomina = cats.find((c) => c.name === 'Nòmina')!.id;
+    const txs = ing.rows.map((r) => ({ type: r.type, amountCents: r.amountCents, categoryId: suggestCategory(r, {}, cats).categoryId }));
+    expect(incomeForBasis(txs, [nomina])).toBe(145025);
+  });
 });

@@ -1,4 +1,4 @@
-// Importa extracte: llegeix el CSV de CaixaBankNow, proposa categories,
+// Importa extracte: llegeix el CSV de CaixaBank o ING, proposa categories,
 // marca duplicats i càrrecs compensats, i ho importa tot d'un cop.
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -57,7 +57,7 @@ export function ImportarScreen() {
   useEffect(() => {
     if (!shared?.text) return;
     loadText(shared.text).catch(() =>
-      Alert.alert('No s’ha pogut llegir', 'Comprova que és el CSV de moviments de CaixaBankNow.'),
+      Alert.alert('No s’ha pogut llegir', 'Comprova que és el CSV de moviments del banc (CaixaBank o ING).'),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shared?.at]);
@@ -72,7 +72,7 @@ export function ImportarScreen() {
       if (res.canceled || !res.assets?.[0]) return;
       const asset = res.assets[0];
       if (/\.(xls|xlsx|pdf)$/i.test(asset.name ?? '')) {
-        Alert.alert('Format no compatible', 'A CaixaBankNow, tria «Extraer movimientos» i exporta en CSV.');
+        Alert.alert('Format no compatible', 'Exporta els moviments en CSV des de l’app del banc.');
         return;
       }
       const text = Platform.OS === 'web'
@@ -80,7 +80,7 @@ export function ImportarScreen() {
         : await FileSystem.readAsStringAsync(asset.uri);
       await loadText(text);
     } catch {
-      Alert.alert('No s’ha pogut llegir', 'Comprova que és el CSV de moviments de CaixaBankNow.');
+      Alert.alert('No s’ha pogut llegir', 'Comprova que és el CSV de moviments del banc (CaixaBank o ING).');
     } finally {
       setBusy(false);
     }
@@ -138,18 +138,28 @@ export function ImportarScreen() {
           </Text>
           <PillButton icon="download" label={busy ? 'Un moment…' : 'Tria el fitxer CSV'} onPress={pick} />
           <Text style={[styles.p, { color: palette.textFaint, fontSize: 12.5 }]}>
-            També pots compartir el fitxer directament des de CaixaBankNow i triar Kakebo.
+            També pots compartir el fitxer directament des de l’app del banc i triar Kakebo.
           </Text>
         </Card>
 
-        <SectionTitle title="Com treure’l de CaixaBankNow" />
-        <Card style={{ gap: 10 }}>
-          {[
+        {[
+          { bank: 'CaixaBankNow', steps: [
             'Obre el compte a l’app de CaixaBankNow.',
             'Toca la icona de dalt a la dreta i tria «Extraer movimientos».',
             'Tria les dates i el format CSV.',
             'Toca compartir i tria Kakebo (o desa’l i obre’l des d’aquí).',
-          ].map((t, i) => (
+          ] },
+          { bank: 'ING', steps: [
+            'Obre el compte a la web o l’app d’ING.',
+            'Busca els moviments i toca la icona de descarregar.',
+            'Tria les dates i el format CSV.',
+            'Comparteix-lo amb Kakebo o obre’l des d’aquí.',
+          ] },
+        ].map(({ bank, steps }) => (
+        <React.Fragment key={bank}>
+        <SectionTitle title={`Com treure’l de ${bank}`} />
+        <Card style={{ gap: 10 }}>
+          {steps.map((t, i) => (
             <View key={i} style={styles.step}>
               <View style={[styles.stepN, { backgroundColor: palette.primarySoft }]}>
                 <Text style={{ color: palette.primary, fontWeight: '800', fontSize: 12 }}>{i + 1}</Text>
@@ -158,6 +168,8 @@ export function ImportarScreen() {
             </View>
           ))}
         </Card>
+        </React.Fragment>
+        ))}
       </ScrollView>
     );
   }

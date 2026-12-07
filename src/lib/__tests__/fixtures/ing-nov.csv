@@ -1,0 +1,13 @@
+Movimientos de la Cuenta,,  Número de cuenta:,0000 0000 0000 00001234,,,
+,,  Titular:,TITULAR PROVA,,,
+,,  Fecha exportación:,07/12/2026 08:40h,,,
+F. VALOR,CATEGORÍA,SUBCATEGORÍA,DESCRIPCIÓN,COMENTARIO,IMPORTE (€),SALDO (€)
+01/12/2026,Hogar,Hipoteca,Cargo cuota de Hipoteca ING Direct,,-500.00,100.00
+01/12/2026,Otros gastos,Transferencias,Transferencia emitida periódica,,-100.00,600.00
+30/11/2026,Otros ingresos,Otros ingresos (otros),Traspaso interno recibido Movimiento ING,,100.00,700.00
+28/11/2026,Nómina y pensiones,Nómina,Transferencia recibida de EMPRESA PROVA SL,,1450.25,600.00
+27/11/2026,Hogar,"Teléfono, TV e internet",Recibo OPERADORA PROVA SA,,-25.00,-850.25
+26/11/2026,Educación y salud,Seguro de vida,Cargo prima seguro,,-20.40,-825.25
+22/11/2026,Hogar,Luz y gas,"Recibo ELECTRICA PROVA, S.A.",,-36.09,-804.85
+20/11/2026,Alimentación,Supermercados,Compra en SUPER PROVA,,"-1,234.56",-768.76
+,,,,,,

@@ -1,4 +1,4 @@
-// Importació d'extractes bancaris (CSV de CaixaBankNow).
+// Importació d'extractes bancaris (CSV de CaixaBankNow i d'ING).
 // Lògica pura: lectura del fitxer, suggeriment de categoria, duplicats i
 // parelles càrrec/devolució que es compensen.
 //
@@ -8,6 +8,12 @@
 //   Concepte;Data;Import;Saldo
 //   SUPERMERCAT;12/11/2026;-45.10;653,70EUR
 //   ;;;
+//
+// Format ING (exportació CSV, separat per comes):
+//   Movimientos de la Cuenta,,  Número de cuenta:,1465 ...,,,
+//   ,,  Titular:,NOM,,,
+//   F. VALOR,CATEGORÍA,SUBCATEGORÍA,DESCRIPCIÓN,COMENTARIO,IMPORTE (€),SALDO (€)
+//   01/12/2026,Hogar,Hipoteca,Cargo cuota de Hipoteca ING Direct,,-575.10,84.31
 
 import { Category, Transaction, TxType } from '../data/types';
 import { addDays, daysBetween } from './dates';
@@ -18,6 +24,7 @@ export interface BankRow {
   amountCents: number; // sempre positiu
   concept: string; // tal com ve del banc
   key: string; // concepte normalitzat (per a regles i agrupar)
+  bankCategory?: string; // categoria del banc, si n'hi ha (ING: "HOGAR / HIPOTECA")
 }
 
 export interface BankFile {
@@ -50,7 +57,10 @@ export function parseSignedAmount(raw: string): number | null {
   } else if (s.startsWith('+')) s = s.slice(1);
   const hasComma = s.includes(',');
   const hasDot = s.includes('.');
-  if (hasComma && hasDot) s = s.replace(/\./g, '').replace(',', '.');
+  if (hasComma && hasDot) {
+    // el separador que surt l'últim és el decimal: "1.234,56" (CaixaBank) o "1,234.56" (ING)
+    s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+  }
   else if (hasComma) s = s.replace(',', '.');
   if (!/^\d+(\.\d+)?$/.test(s)) return null;
   return sign * Math.round(Number(s) * 100);
@@ -86,7 +96,8 @@ function splitCsv(line: string, sep: string): string[] {
 
 const H_CONCEPT = /^(concepte|concepto|descripci[oó]n?|concept)$/i;
 const H_DATE = /^(data|fecha|date|data valor|fecha valor|f\.? ?valor|data operaci[oó]|fecha operaci[oó]n)$/i;
-const H_AMOUNT = /^(import|importe|amount|quantitat|cantidad)$/i;
+const H_AMOUNT = /^(import|importe|amount|quantitat|cantidad)(\s*\(.*\))?$/i;
+const H_BANKCAT = /^(categor[ií]a|subcategor[ií]a)$/i;
 
 export function parseBankCsv(text: string): BankFile {
   const res: BankFile = { rows: [], iban: null, holder: null, periodLabel: null, errors: [] };
@@ -96,27 +107,44 @@ export function parseBankCsv(text: string): BankFile {
   // Capçalera de dades: la primera línia que té concepte, data i import
   let hIdx = -1;
   let ci = -1, di = -1, ai = -1;
+  let catIdx: number[] = [];
   for (let i = 0; i < lines.length; i++) {
     const cols = splitCsv(lines[i], sep);
     const c = cols.findIndex((x) => H_CONCEPT.test(x));
     const d = cols.findIndex((x) => H_DATE.test(x));
     const a = cols.findIndex((x) => H_AMOUNT.test(x));
-    if (c >= 0 && d >= 0 && a >= 0) { hIdx = i; ci = c; di = d; ai = a; break; }
+    if (c >= 0 && d >= 0 && a >= 0) {
+      hIdx = i; ci = c; di = d; ai = a;
+      catIdx = cols.map((x, j) => (H_BANKCAT.test(x) ? j : -1)).filter((j) => j >= 0);
+      break;
+    }
   }
   if (hIdx < 0) {
-    res.errors.push('No trobo les columnes Concepte, Data i Import. Exporta els moviments en CSV des de CaixaBankNow.');
+    res.errors.push('No trobo les columnes Concepte, Data i Import. Exporta els moviments en CSV des de l’app del banc (CaixaBank o ING).');
     return res;
   }
 
-  // Metadades (titular, IBAN, període) de les línies anteriors
+  // Metadades en format etiqueta: valor a la mateixa línia (ING)
+  for (let i = 0; i < hIdx; i++) {
+    const cols = splitCsv(lines[i], sep);
+    cols.forEach((c, j) => {
+      const v = (cols[j + 1] ?? '').trim();
+      if (!v) return;
+      if (/^(n[uú]mero de cuenta|iban):$/i.test(c.trim())) res.iban = v.replace(/\s/g, '');
+      else if (/^titular:$/i.test(c.trim())) res.holder = v;
+    });
+  }
+
+  // Metadades en format capçalera + valors a la línia següent (CaixaBank)
   for (let i = 0; i + 1 < hIdx; i++) {
     const head = splitCsv(lines[i], sep);
     const vals = splitCsv(lines[i + 1], sep);
     head.forEach((h, j) => {
       const v = vals[j] ?? '';
-      if (/iban/i.test(h) && v) res.iban = v.replace(/\s/g, '');
-      else if (/titular/i.test(h) && v) res.holder = v;
-      else if (/per[ií]od/i.test(h) && v) res.periodLabel = v;
+      if (/:\s*$/.test(h)) return; // etiqueta: valor (ja llegit a dalt)
+      if (/iban/i.test(h) && v && !res.iban) res.iban = v.replace(/\s/g, '');
+      else if (/titular/i.test(h) && v && !res.holder) res.holder = v;
+      else if (/per[ií]od/i.test(h) && v && !res.periodLabel) res.periodLabel = v;
     });
   }
 
@@ -137,6 +165,9 @@ export function parseBankCsv(text: string): BankFile {
       amountCents: Math.abs(amount),
       concept: concept || 'Moviment',
       key: normalizeConcept(concept || 'Moviment'),
+      bankCategory: catIdx.length
+        ? normalizeConcept(catIdx.map((j) => cols[j] ?? '').filter(Boolean).join(' / ')) || undefined
+        : undefined,
     });
   }
   return res;
@@ -148,7 +179,7 @@ export function parseBankCsv(text: string): BankFile {
 const GENERIC = [
   /^BIZUM/, /^COMPRA AMB TARGETA/, /^COMPRA CON TARJETA/, /^PAGAMENT TRANSFER/, /^PAGO TRANSFER/,
   /^TRANSFERENCIA/, /^TRANSF /, /^TRASPAS/, /^PAGAMENT TRASPASSOS/, /^PAYPAL/, /^DEVOLUCIO/,
-  /^DEVOLUCION/, /^REINTEGRAMENT/, /^REINTEGRO/, /^RECIBO$/, /^REBUT$/, /^MOVIMENT$/,
+  /^DEVOLUCION/, /^TRASPASO/, /^REINTEGRAMENT/, /^REINTEGRO/, /^RECIBO$/, /^REBUT$/, /^MOVIMENT$/,
 ];
 
 export function isGenericConcept(key: string): boolean {
@@ -159,7 +190,7 @@ export function isGenericConcept(key: string): boolean {
 const KEYWORDS: Array<{ cat: string; kind: TxType; words: RegExp }> = [
   { cat: 'Nòmina', kind: 'ingres', words: /NOMINA|NÓMINA|SALARI|SUELDO/ },
   { cat: 'Reemborsament', kind: 'ingres', words: /DEVOLUCI|REEMBOLS|ABONAMENT|ABONO|DEVOL\./ },
-  { cat: 'Menjar i casa', kind: 'despesa', words: /MERCADONA|CONDIS|CARREFOUR|ALDI|LIDL|BONPREU|BON PREU|CAPRABO|ESCLAT|CONSUM|SORLI|AHORRAMAS|EROSKI|\bDIA\b|PA NATURAL|\bFORN|FLECA|PANADER|CARNISS|FRUITER|SUPERMERCAT|SUPERMERCADO/ },
+  { cat: 'Menjar i casa', kind: 'despesa', words: /MERCADONA|CONDIS|CARREFOUR|ALDI|LIDL|BONPREU|BON PREU|CAPRABO|ESCLAT|\bCONSUM\b|SORLI|AHORRAMAS|EROSKI|\bDIA\b|PA NATURAL|\bFORN|FLECA|PANADER|CARNISS|FRUITER|SUPERMERCAT|SUPERMERCADO/ },
   { cat: 'Restaurants', kind: 'despesa', words: /RESTAUR|TELEMAKI|COFFEE|CAFE|CAFETER|\bBAR\b|GLOVO|JUST ?EAT|UBER ?EATS|BURGER|MCDONALD|KFC|TELEPIZZA|DOMINO|GOIKO|FOSTER|MONTADITOS|VIVARI|PIZZ|SUSHI|RAMEN|TAPAS|CERVESER/ },
   { cat: 'Transport', kind: 'despesa', words: /REPSOL|WAYLET|CEPSA|GALP|SHELL|PETRONOR|PLENOIL|BALLENOIL|\bBP\b|GASOLIN|PARKING|APARCAMENT|APARCAMIENTO|MOVILIDAD|RENFE|\bTMB\b|\bFGC\b|AUTOPISTA|PEATGE|PEAJE|\bVIA-?T\b|\bTAXI|CABIFY|\bUBER\b|\bBOLT\b|\bITV\b|\bTALLER/ },
   { cat: 'Subscripcions', kind: 'despesa', words: /ANTHROPIC|CLAUDE|OPENAI|CHATGPT|CHARACTER\.?AI|HUGGINGFACE|GITHUB|NETFLIX|SPOTIFY|HBO|MAX\.COM|DISNEY|PRIME VIDEO|YOUTUBE|CRUNCHYROLL|ICLOUD|APPLE\.COM|GOOGLE ?ONE|DROPBOX|AUDIBLE|PATREON/ },
@@ -170,6 +201,23 @@ const KEYWORDS: Array<{ cat: string; kind: TxType; words: RegExp }> = [
   { cat: 'Habitatge', kind: 'despesa', words: /IKEA|LEROY|BRICO|ENDESA|NATURGY|IBERDROLA|HOLALUZ|AIGUES|SOREA|MOVISTAR|VODAFONE|ORANGE|\bDIGI\b|FINETWORK|LOWI|SIMYO|HIPOTECA|LLOGUER|ALQUILER|COMUNITAT/ },
   { cat: 'Viatges', kind: 'despesa', words: /BOOKING|AIRBNB|VUELING|RYANAIR|IBERIA|HOTEL|EXPEDIA/ },
   { cat: 'Educació', kind: 'despesa', words: /LLIBRERI|LIBRERI|CASA DEL LLIBRE|FNAC|ACADEM|UDEMY|COURSERA/ },
+];
+
+// Categories del banc (ING) → categoria de Kakebo, quan el concepte no diu prou
+const BANK_CATEGORIES: Array<{ cat: string; kind: TxType; words: RegExp }> = [
+  { cat: 'Nòmina', kind: 'ingres', words: /NOMINA|PENSION/ },
+  { cat: 'Reemborsament', kind: 'ingres', words: /DEVOLUCION|REEMBOLSO|ABONO/ },
+  { cat: 'Habitatge', kind: 'despesa', words: /HOGAR|HIPOTECA|ALQUILER|\bLUZ\b|\bGAS\b|\bAGUA\b|TELEFONO|INTERNET|COMUNIDAD/ },
+  { cat: 'Menjar i casa', kind: 'despesa', words: /ALIMENTACION|SUPERMERCADO/ },
+  { cat: 'Restaurants', kind: 'despesa', words: /RESTAURANTE|CAFETERIA|BARES/ },
+  { cat: 'Transport', kind: 'despesa', words: /TRANSPORTE|VEHICULO|GASOLINA|COMBUSTIBLE|PARKING|PEAJE|TAXI/ },
+  { cat: 'Salut', kind: 'despesa', words: /SALUD|FARMACIA|MEDIC|SEGURO DE VIDA|SEGURO MEDICO/ },
+  { cat: 'Educació', kind: 'despesa', words: /EDUCACION|FORMACION|LIBROS/ },
+  { cat: 'Oci', kind: 'despesa', words: /OCIO|ESPECTACULOS|DEPORTE|JUEGOS/ },
+  { cat: 'Roba', kind: 'despesa', words: /ROPA|CALZADO|MODA/ },
+  { cat: 'Viatges', kind: 'despesa', words: /VIAJES|HOTEL|VACACIONES/ },
+  { cat: 'Mascota', kind: 'despesa', words: /MASCOTA/ },
+  { cat: 'Subscripcions', kind: 'despesa', words: /SUSCRIPCION/ },
 ];
 
 const FALLBACK: Record<TxType, string> = { despesa: 'Altres', ingres: 'Altres ingressos' };
@@ -188,6 +236,13 @@ export function suggestCategory(
     if (k.kind !== row.type || !k.words.test(row.key)) continue;
     const c = ofKind.find((x) => x.name === k.cat);
     if (c) return { categoryId: c.id, source: 'paraula' };
+  }
+  if (row.bankCategory) {
+    for (const k of BANK_CATEGORIES) {
+      if (k.kind !== row.type || !k.words.test(row.bankCategory)) continue;
+      const c = ofKind.find((x) => x.name === k.cat);
+      if (c) return { categoryId: c.id, source: 'paraula' };
+    }
   }
   const fb = ofKind.find((c) => c.name === FALLBACK[row.type]) ?? ofKind[ofKind.length - 1];
   return { categoryId: fb?.id ?? 0, source: 'defecte' };

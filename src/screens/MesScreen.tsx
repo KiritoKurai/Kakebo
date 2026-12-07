@@ -9,7 +9,7 @@ import { Icon } from '../components/Icon';
 import { useKakebo } from '../data/RepoContext';
 
 const ITEMS = [
-  { screen: 'Importar', icon: 'bank', color: '#06B6D4', title: 'Importa extracte del banc', sub: 'CSV de CaixaBankNow, amb categories soles' },
+  { screen: 'Importar', icon: 'bank', color: '#06B6D4', title: 'Importa extracte del banc', sub: 'CSV de CaixaBank o ING, amb categories soles' },
   { screen: 'Objectius', icon: 'target', color: '#F59E0B', title: 'Objectius d’estalvi', sub: 'Metes amb progrés i celebració' },
   { screen: 'Fixos', icon: 'repeat', color: '#D946EF', title: 'Fixos i subscripcions', sub: 'Es generen sols cada mes' },
   { screen: 'Categories', icon: 'list', color: '#FB7185', title: 'Categories i pressupostos', sub: 'Personalitza i posa límits' },
@@ -48,7 +48,7 @@ export function MesScreen() {
         ))}
       </Card>
       <Text style={{ color: palette.textFaint, fontSize: 12, textAlign: 'center', marginTop: 14 }}>
-        Kakebo 1.1.4 · Les dades només viuen al teu mòbil
+        Kakebo 1.2.0 · Les dades només viuen al teu mòbil
       </Text>
     </ScrollView>
   );
