@@ -33,6 +33,8 @@ export interface KakeboContextValue {
   basis: number | null;
   currentPeriod: Period;
   currentBasis: number | null;
+  currentBasisSource: 'manual' | 'auto' | null;
+  previousPeriodLabel: string;
   setPeriodOffset: (n: number) => void;
   reload: () => Promise<void>;
   fetchTxs: (start: string, end: string) => Promise<Transaction[]>;
@@ -212,6 +214,8 @@ export function KakeboProvider({ children }: { children: React.ReactNode }) {
     basis: basisMap[period.key] ?? null,
     currentPeriod,
     currentBasis: basisMap[currentPeriod.key] ?? null,
+    currentBasisSource: basisMap[currentPeriod.key] != null ? 'manual' : null,
+    previousPeriodLabel: 'el mes passat',
     setPeriodOffset,
     reload: async () => bump(),
     fetchTxs: async (start, end) => txs.filter((t) => t.date >= start && t.date <= end),

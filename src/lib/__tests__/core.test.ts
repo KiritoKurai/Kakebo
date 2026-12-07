@@ -250,3 +250,15 @@ describe('recurring', () => {
     expect(due).toEqual(['2026-09-01', '2026-10-01', '2026-11-01']);
   });
 });
+
+import { incomeForBasis } from '../finance';
+test('base automàtica: ingressos del mes anterior sense reemborsaments', () => {
+  const txs = [
+    { type: 'ingres', amountCents: 179550, categoryId: 20 }, // nòmina
+    { type: 'ingres', amountCents: 3300, categoryId: 22 }, // bizum rebut
+    { type: 'ingres', amountCents: 5000, categoryId: 21 }, // reemborsament
+    { type: 'despesa', amountCents: 9000, categoryId: 1 },
+  ];
+  expect(incomeForBasis(txs, [21])).toBe(182850);
+  expect(incomeForBasis([], [21])).toBe(0);
+});

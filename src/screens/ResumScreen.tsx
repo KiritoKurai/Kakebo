@@ -44,6 +44,7 @@ export function ResumScreen() {
   const today = todayStr();
 
   const incomeBasis = k.currentBasis ?? k.settings.monthlyIncomeCents ?? 0;
+  const basisLabel = k.currentBasisSource === 'auto' ? `Ingressos de ${k.previousPeriodLabel}` : 'Base del mes';
   const fixedMonthly = useMemo(
     () => k.recurring.filter((r) => r.active && r.type === 'despesa').reduce((a, r) => a + r.amountCents, 0),
     [k.recurring],
@@ -183,7 +184,7 @@ export function ResumScreen() {
               <Text style={styles.heroAmount}>{formatCents(expenseCents)}</Text>
               <Text style={styles.heroSub}>
                 {incomeBasis > 0
-                  ? `Base del mes: ${formatCents(incomeBasis)} · Ingressos registrats: ${formatCents(incomeCents)}`
+                  ? `${basisLabel}: ${formatCents(incomeBasis)} · Ingressos d'aquest mes: ${formatCents(incomeCents)}`
                   : 'Afegeix la base del mes per activar el pressupost'}
               </Text>
             </>
@@ -202,7 +203,7 @@ export function ResumScreen() {
               <View style={{ flex: 1 }}>
                 <Text style={[styles.cardTitle, { color: palette.text }]}>Quant vas cobrar el mes passat?</Text>
                 <Text style={{ color: palette.textSoft, fontSize: 13, lineHeight: 18 }}>
-                  És la base del pressupost d'aquest mes. Te la tornaré a demanar l'1 de cada mes.
+                  És la base del pressupost d'aquest mes. Si importes o apuntes els ingressos del mes passat, la calculo sola.
                 </Text>
               </View>
             </View>
@@ -289,7 +290,7 @@ export function ResumScreen() {
             </View>
             <ProgressBar progress={Math.max(0, monthSaved) / goalTarget} color={palette.primary} />
             <Text style={{ color: palette.textFaint, fontSize: 11.5, lineHeight: 16 }}>
-              Base del mes {formatCents(incomeBasis)} − despeses {formatCents(expenseCents)}
+              {basisLabel} {formatCents(incomeBasis)} − despeses {formatCents(expenseCents)}
               {pendingFixed > 0 ? ` − fixos pendents ${formatCents(pendingFixed)}` : ''}. És provisional fins a final de mes.
             </Text>
             <Text style={{ color: palette.textSoft, fontSize: 13, lineHeight: 18 }}>

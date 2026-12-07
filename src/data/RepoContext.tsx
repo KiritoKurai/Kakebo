@@ -5,7 +5,8 @@ import * as repo from './repo';
 import {
   Account, Category, Goal, RecurringRule, Settings, ThemeSetting, Transaction,
 } from './types';
-import { Period, periodFor, todayStr } from '../lib/dates';
+import { Period, periodFor, previousPeriods, todayStr } from '../lib/dates';
+import { incomeForBasis } from '../lib/finance';
 import { pendingOccurrences } from '../lib/recurring';
 import { toCsv, CsvRow } from '../lib/csv';
 
@@ -32,7 +33,9 @@ export interface KakeboContextValue {
   periodTxs: Transaction[];
   basis: number | null;
   currentPeriod: Period;
-  currentBasis: number | null;
+  currentBasis: number | null; // la que has posat tu o, si no, l'automàtica
+  currentBasisSource: 'manual' | 'auto' | null; // auto = ingressos del període anterior
+  previousPeriodLabel: string;
 
   setPeriodOffset: (n: number) => void;
   reload: () => Promise<void>;
@@ -89,6 +92,7 @@ export function KakeboProvider({ children }: { children: React.ReactNode }) {
   const [periodTxs, setPeriodTxs] = useState<Transaction[]>([]);
   const [basisMap, setBasisMap] = useState<Record<string, number>>({});
   const [loadSeq, setLoadSeq] = useState(0);
+  const [prevIncome, setPrevIncome] = useState(0);
   const initDone = useRef(false);
 
   const startDay = settings.monthStartDay;
@@ -155,14 +159,31 @@ export function KakeboProvider({ children }: { children: React.ReactNode }) {
     if (ready) loadPeriod(period);
   }, [ready, period, loadSeq, loadPeriod]);
 
+  // Ingressos del període anterior → base automàtica d'aquest mes
+  const prevPeriod = useMemo(() => previousPeriods(currentPeriod, 1, startDay)[0], [currentPeriod, startDay]);
+  useEffect(() => {
+    if (!ready) return;
+    let alive = true;
+    (async () => {
+      const txs = await repo.txBetween(prevPeriod.start, prevPeriod.end);
+      const refunds = categories.filter((c) => c.kind === 'ingres' && c.name === 'Reemborsament').map((c) => c.id);
+      if (alive) setPrevIncome(incomeForBasis(txs, refunds));
+    })();
+    return () => { alive = false; };
+  }, [ready, prevPeriod.key, loadSeq, categories]);
+
   const basis = basisMap[period.key] ?? null;
-  const currentBasis = basisMap[currentPeriod.key] ?? null;
+  const manualBasis = basisMap[currentPeriod.key] ?? null;
+  const currentBasis = manualBasis ?? (prevIncome > 0 ? prevIncome : null);
+  const currentBasisSource = manualBasis != null ? 'manual' : prevIncome > 0 ? 'auto' : null;
+  const previousPeriodLabel = prevPeriod.label.charAt(0).toLowerCase() + prevPeriod.label.slice(1);
 
   const value: KakeboContextValue = {
     ready, settings, accounts,
     categories: categories.filter((c) => !c.archived),
     allCategories: categories,
     goals, recurring, period, periodOffset, periodTxs, basis, currentPeriod, currentBasis,
+    currentBasisSource, previousPeriodLabel,
     setPeriodOffset,
     reload,
     fetchTxs: (start, end) => repo.txBetween(start, end),

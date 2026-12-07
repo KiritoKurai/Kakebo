@@ -55,6 +55,14 @@ export function effectiveBudgetCents(opts: {
   return Math.max(income - goal, 0);
 }
 
+// Base automàtica del mes: el que vas ingressar el període anterior,
+// sense comptar els reemborsaments (no són ingressos de veritat).
+export function incomeForBasis(txs: Array<{ type: string; amountCents: number; categoryId: number }>, excludeCategoryIds: number[]): number {
+  return txs
+    .filter((t) => t.type === 'ingres' && !excludeCategoryIds.includes(t.categoryId))
+    .reduce((a, t) => a + t.amountCents, 0);
+}
+
 // Despesa diària segura per arribar a final de període dins pressupost.
 export function safeToSpendCents(budgetCents: number, spentCents: number, daysLeft: number): number {
   const remaining = budgetCents - spentCents;
