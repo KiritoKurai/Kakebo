@@ -34,7 +34,7 @@ export interface KakeboContextValue {
   basis: number | null;
   currentPeriod: Period;
   currentBasis: number | null; // la que has posat tu o, si no, l'automàtica
-  currentBasisSource: 'manual' | 'auto' | null; // auto = ingressos del període anterior
+  currentBasisSource: 'manual' | 'auto' | null; // auto = nòmina del període anterior
   previousPeriodLabel: string;
 
   setPeriodOffset: (n: number) => void;
@@ -166,8 +166,8 @@ export function KakeboProvider({ children }: { children: React.ReactNode }) {
     let alive = true;
     (async () => {
       const txs = await repo.txBetween(prevPeriod.start, prevPeriod.end);
-      const refunds = categories.filter((c) => c.kind === 'ingres' && c.name === 'Reemborsament').map((c) => c.id);
-      if (alive) setPrevIncome(incomeForBasis(txs, refunds));
+      const payroll = categories.filter((c) => c.kind === 'ingres' && c.name === 'Nòmina').map((c) => c.id);
+      if (alive) setPrevIncome(incomeForBasis(txs, payroll));
     })();
     return () => { alive = false; };
   }, [ready, prevPeriod.key, loadSeq, categories]);

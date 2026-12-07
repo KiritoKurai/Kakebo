@@ -55,11 +55,11 @@ export function effectiveBudgetCents(opts: {
   return Math.max(income - goal, 0);
 }
 
-// Base automàtica del mes: el que vas ingressar el període anterior,
-// sense comptar els reemborsaments (no són ingressos de veritat).
-export function incomeForBasis(txs: Array<{ type: string; amountCents: number; categoryId: number }>, excludeCategoryIds: number[]): number {
+// Base automàtica del mes: la nòmina que vas cobrar el període anterior.
+// Bizums, reemborsaments i altres ingressos no compten per gastar.
+export function incomeForBasis(txs: Array<{ type: string; amountCents: number; categoryId: number }>, payrollCategoryIds: number[]): number {
   return txs
-    .filter((t) => t.type === 'ingres' && !excludeCategoryIds.includes(t.categoryId))
+    .filter((t) => t.type === 'ingres' && payrollCategoryIds.includes(t.categoryId))
     .reduce((a, t) => a + t.amountCents, 0);
 }
 

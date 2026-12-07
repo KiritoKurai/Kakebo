@@ -44,7 +44,7 @@ export function ResumScreen() {
   const today = todayStr();
 
   const incomeBasis = k.currentBasis ?? k.settings.monthlyIncomeCents ?? 0;
-  const basisLabel = k.currentBasisSource === 'auto' ? `Ingressos de ${k.previousPeriodLabel}` : 'Base del mes';
+  const basisLabel = k.currentBasisSource === 'auto' ? `Nòmina de ${k.previousPeriodLabel}` : 'Base del mes';
   const fixedMonthly = useMemo(
     () => k.recurring.filter((r) => r.active && r.type === 'despesa').reduce((a, r) => a + r.amountCents, 0),
     [k.recurring],
@@ -203,7 +203,7 @@ export function ResumScreen() {
               <View style={{ flex: 1 }}>
                 <Text style={[styles.cardTitle, { color: palette.text }]}>Quant vas cobrar el mes passat?</Text>
                 <Text style={{ color: palette.textSoft, fontSize: 13, lineHeight: 18 }}>
-                  És la base del pressupost d'aquest mes. Si importes o apuntes els ingressos del mes passat, la calculo sola.
+                  És la base del pressupost d'aquest mes. Si importes o apuntes la nòmina del mes passat, la calculo sola.
                 </Text>
               </View>
             </View>

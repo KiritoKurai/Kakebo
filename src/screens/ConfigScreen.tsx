@@ -136,7 +136,7 @@ export function ConfigScreen() {
           <View style={{ flex: 1 }}>
             <Text style={{ color: palette.text, fontSize: 15, fontWeight: '700' }}>Base d’aquest mes</Text>
             <Text style={{ color: palette.textFaint, fontSize: 12.5 }}>
-              {k.currentBasis != null ? formatCents(k.currentBasis) : 'Sense definir'} · {k.currentBasisSource === 'auto' ? `automàtica, ingressos de ${k.previousPeriodLabel}` : 'el que vas cobrar el mes passat'}
+              {k.currentBasis != null ? formatCents(k.currentBasis) : 'Sense definir'} · {k.currentBasisSource === 'auto' ? `automàtica, nòmina de ${k.previousPeriodLabel}` : 'el que vas cobrar el mes passat'}
             </Text>
           </View>
           <PillButton
@@ -231,7 +231,7 @@ export function ConfigScreen() {
       </Card>
 
       <Text style={{ color: palette.textFaint, fontSize: 12, textAlign: 'center', marginTop: 12, lineHeight: 17 }}>
-        Kakebo 1.1.2{Platform.OS === 'android' ? ' · Android' : ''}{'\n'}Dades locals al dispositiu. Sense compte ni núvol.
+        Kakebo 1.1.3{Platform.OS === 'android' ? ' · Android' : ''}{'\n'}Dades locals al dispositiu. Sense compte ni núvol.
       </Text>
       <View style={{ height: 24 }} />
     </ScrollView>

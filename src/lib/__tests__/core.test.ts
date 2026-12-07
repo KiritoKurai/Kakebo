@@ -252,13 +252,13 @@ describe('recurring', () => {
 });
 
 import { incomeForBasis } from '../finance';
-test('base automàtica: ingressos del mes anterior sense reemborsaments', () => {
+test('base automàtica: només la nòmina del mes anterior', () => {
   const txs = [
     { type: 'ingres', amountCents: 179550, categoryId: 20 }, // nòmina
     { type: 'ingres', amountCents: 3300, categoryId: 22 }, // bizum rebut
     { type: 'ingres', amountCents: 5000, categoryId: 21 }, // reemborsament
     { type: 'despesa', amountCents: 9000, categoryId: 1 },
   ];
-  expect(incomeForBasis(txs, [21])).toBe(182850);
-  expect(incomeForBasis([], [21])).toBe(0);
+  expect(incomeForBasis(txs, [20])).toBe(179550);
+  expect(incomeForBasis([], [20])).toBe(0);
 });
