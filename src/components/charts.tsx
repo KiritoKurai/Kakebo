@@ -106,7 +106,7 @@ export function MonthBars({ data, height = 150 }: { data: MonthBar[]; height?: n
       <View style={styles.legend}>
         <View style={styles.legendItem}>
           <View style={[styles.dot, { backgroundColor: palette.primary }]} />
-          <Text style={{ color: palette.textSoft, fontSize: 12 }}>Ingressos</Text>
+          <Text style={{ color: palette.textSoft, fontSize: 12 }}>Nòmina</Text>
         </View>
         <View style={styles.legendItem}>
           <View style={[styles.dot, { backgroundColor: palette.accent }]} />

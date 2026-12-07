@@ -36,6 +36,9 @@ export interface KakeboContextValue {
   currentBasis: number | null; // la que has posat tu o, si no, l'automàtica
   currentBasisSource: 'manual' | 'auto' | null; // auto = nòmina del període anterior
   previousPeriodLabel: string;
+  // Ingressos d'un període per als gràfics: la base manual o, si no n'hi ha,
+  // la nòmina cobrada el període anterior.
+  basisFor: (p: Period) => Promise<number>;
 
   setPeriodOffset: (n: number) => void;
   reload: () => Promise<void>;
@@ -184,6 +187,13 @@ export function KakeboProvider({ children }: { children: React.ReactNode }) {
     allCategories: categories,
     goals, recurring, period, periodOffset, periodTxs, basis, currentPeriod, currentBasis,
     currentBasisSource, previousPeriodLabel,
+    basisFor: async (p) => {
+      if (basisMap[p.key] != null) return basisMap[p.key];
+      const prev = previousPeriods(p, 1, startDay)[0];
+      const txs = await repo.txBetween(prev.start, prev.end);
+      const payroll = categories.filter((c) => c.kind === 'ingres' && c.name === 'Nòmina').map((c) => c.id);
+      return incomeForBasis(txs, payroll);
+    },
     setPeriodOffset,
     reload,
     fetchTxs: (start, end) => repo.txBetween(start, end),

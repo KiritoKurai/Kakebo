@@ -15,9 +15,12 @@ export function EstadistiquesScreen() {
   const { palette } = useTheme();
   const k = useKakebo();
   const [months, setMonths] = useState<MonthBar[]>([]);
+  // Ingressos del mes = la nòmina del mes anterior (o la base que hagis posat)
+  const [periodIncome, setPeriodIncome] = useState(0);
 
   const txs = k.periodTxs;
-  const { incomeCents, expenseCents } = useMemo(() => totals(txs), [txs]);
+  const { expenseCents } = useMemo(() => totals(txs), [txs]);
+  const incomeCents = periodIncome;
   const byCat = useMemo(() => byCategory(txs, 'despesa'), [txs]);
   const today = todayStr();
   const isCurrent = k.periodOffset === 0;
@@ -53,10 +56,12 @@ export function EstadistiquesScreen() {
         const p = periods[i];
         const list = i === 0 ? txs : await k.fetchTxs(p.start, p.end);
         const t = totals(list);
+        const income = await k.basisFor(p);
+        if (i === 0 && alive) setPeriodIncome(income);
         const { m } = parseDate(p.start);
         bars.push({
           label: MONTHS_CA[m - 1].slice(0, 3),
-          incomeCents: t.incomeCents,
+          incomeCents: income,
           expenseCents: t.expenseCents,
           current: i === 0,
         });
@@ -66,7 +71,7 @@ export function EstadistiquesScreen() {
     return () => {
       alive = false;
     };
-  }, [k.period.key, k.settings.monthStartDay, txs.length]);
+  }, [k.period.key, k.settings.monthStartDay, txs.length, k.currentBasis]);
 
   const hasAnyData = months.some((m) => m.incomeCents > 0 || m.expenseCents > 0);
 
@@ -98,7 +103,7 @@ export function EstadistiquesScreen() {
       <View style={styles.statRow}>
         <Card style={styles.statCard}>
           <Icon name="trend-up" size={18} color={palette.primary} />
-          <Text style={{ color: palette.textFaint, fontSize: 12, fontWeight: '600' }}>Ingressos</Text>
+          <Text style={{ color: palette.textFaint, fontSize: 12, fontWeight: '600' }}>Nòmina (mes anterior)</Text>
           <AmountLine cents={incomeCents} color={palette.primary} />
         </Card>
         <Card style={styles.statCard}>
