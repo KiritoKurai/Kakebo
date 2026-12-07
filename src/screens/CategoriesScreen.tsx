@@ -8,7 +8,7 @@ import { Card, SectionTitle, PillButton, EmptyState } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { Keypad } from '../components/Keypad';
 import { FormField } from '../components/forms';
-import { digitsToCents, formatCentsCompact, formatCents } from '../lib/money';
+import { digitsToCents, formatCentsCompact, formatCents, digitsDisplay, centsToDigits } from '../lib/money';
 import { ALL_ICONS } from '../components/Icon';
 import { Category } from '../data/types';
 
@@ -63,7 +63,7 @@ export function CategoriesScreen() {
                 kind="soft"
                 icon="euro"
                 label={c.budgetCents != null ? formatCentsCompact(c.budgetCents) : 'Posa límit'}
-                onPress={() => { setBudgetFor(c); setBudgetDigits(c.budgetCents ? String(c.budgetCents) : ''); }}
+                onPress={() => { setBudgetFor(c); setBudgetDigits(c.budgetCents ? centsToDigits(c.budgetCents) : ''); }}
               />
             ) : null}
             <Pressable
@@ -157,7 +157,7 @@ export function CategoriesScreen() {
               Pressupost mensual · {budgetFor.name}
             </Text>
             <Text style={styles.sheetAmount}>
-              {(digitsToCents(budgetDigits) / 100).toLocaleString('ca-ES', { minimumFractionDigits: 2 })} €
+              {digitsDisplay(budgetDigits)} €
             </Text>
             <Keypad value={budgetDigits} onChange={setBudgetDigits} keyHeight={44} />
             <View style={{ flexDirection: 'row', gap: 10 }}>

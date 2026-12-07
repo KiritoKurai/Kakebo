@@ -8,7 +8,7 @@ import { Card, SectionTitle, PillButton, EmptyState } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { Keypad } from '../components/Keypad';
 import { CategoryPicker, ChipRow, FormField, TypeToggle } from '../components/forms';
-import { digitsToCents, formatCents } from '../lib/money';
+import { digitsToCents, formatCents, digitsDisplay, centsToDigits } from '../lib/money';
 import { RecurringRule } from '../data/types';
 
 export function FixosScreen() {
@@ -32,7 +32,7 @@ export function FixosScreen() {
     if (r) {
       setEditing(r);
       setType(r.type);
-      setDigits(String(r.amountCents));
+      setDigits(centsToDigits(r.amountCents));
       setCategoryId(r.categoryId);
       setAccountId(r.accountId);
       setDay(r.dayOfMonth);
@@ -81,7 +81,7 @@ export function FixosScreen() {
           <Card style={{ gap: 12 }}>
             <TypeToggle value={type} onChange={(t) => { setType(t); setCategoryId(null); }} />
             <Text style={styles.amount}>
-              {(digitsToCents(digits) / 100).toLocaleString('ca-ES', { minimumFractionDigits: 2 })} €
+              {digitsDisplay(digits)} €
             </Text>
             <Keypad value={digits} onChange={setDigits} keyHeight={44} />
             <CategoryPicker categories={cats} selectedId={categoryId} onSelect={setCategoryId} />

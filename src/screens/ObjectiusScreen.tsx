@@ -10,7 +10,7 @@ import { Icon } from '../components/Icon';
 import { Keypad } from '../components/Keypad';
 import { FormField } from '../components/forms';
 import { Confetti } from '../components/Confetti';
-import { formatCents, digitsToCents } from '../lib/money';
+import { formatCents, digitsToCents, digitsDisplay } from '../lib/money';
 import { Goal } from '../data/types';
 import { GRADIENT_WARM } from '../theme/palette';
 
@@ -64,7 +64,7 @@ export function ObjectiusScreen() {
             <FormField label="Nom de l'objectiu" value={name} onChangeText={setName} placeholder="P. ex. Viatge al Japó" maxLength={40} />
             <Text style={{ color: palette.textSoft, fontSize: 13, fontWeight: '600' }}>Import objectiu</Text>
             <Text style={styles.targetAmount}>
-              {(digitsToCents(targetDigits) / 100).toLocaleString('ca-ES', { minimumFractionDigits: 2 })} €
+              {digitsDisplay(targetDigits)} €
             </Text>
             <Keypad value={targetDigits} onChange={setTargetDigits} keyHeight={44} />
             <Text style={{ color: palette.textSoft, fontSize: 13, fontWeight: '600' }}>Color i icona</Text>
@@ -166,7 +166,7 @@ export function ObjectiusScreen() {
               {contribDigits.startsWith('-') ? 'Treu de' : 'Aporta a'} «{contributeFor.name}»
             </Text>
             <Text style={[styles.targetAmount, { color: palette.text }]}>
-              {(digitsToCents(contribDigits.replace('-', '')) / 100).toLocaleString('ca-ES', { minimumFractionDigits: 2 })} €
+              {digitsDisplay(contribDigits.replace('-', ''))} €
             </Text>
             <Keypad value={contribDigits.replace('-', '')} onChange={(d) => setContribDigits(contribDigits.startsWith('-') ? `-${d}` : d)} keyHeight={44} />
             <View style={{ flexDirection: 'row', gap: 10 }}>

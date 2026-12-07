@@ -1,7 +1,7 @@
 // Tests unitaris de la lògica pura: dates/períodes, diners, finences, csv, recurrents.
 
 import { periodFor, previousPeriods, todayStr, addDays, addMonths, daysInMonth } from '../dates';
-import { formatCents, digitsToCents, digitsDisplay, parseAmountToCents } from '../money';
+import { formatCents, digitsToCents, digitsDisplay, parseAmountToCents, pressAmountKey, centsToDigits } from '../money';
 import {
   totals, byCategory, effectiveBudgetCents, safeToSpendCents, buildAlerts, daysLeftInPeriod, savingsStatus,
 } from '../finance';
@@ -61,9 +61,25 @@ describe('money', () => {
     expect(formatCents(-500)).toContain('-5,00');
   });
   test('dígits del teclat són cèntims', () => {
-    expect(digitsToCents('1234')).toBe(1234);
+    expect(digitsToCents('1234')).toBe(123400);
+    expect(digitsToCents('12,5')).toBe(1250);
+    expect(digitsToCents('12,')).toBe(1200);
+    expect(digitsToCents('0,99')).toBe(99);
     expect(digitsToCents('')).toBe(0);
-    expect(digitsDisplay('1234')).toBe('12,34');
+    expect(digitsDisplay('1234,5')).toBe('1.234,5');
+    expect(digitsDisplay('')).toBe('0');
+    expect(centsToDigits(1250)).toBe('12,50');
+    expect(centsToDigits(1200)).toBe('12');
+    // s'escriu d'esquerra a dreta: enters, coma i com a molt 2 decimals
+    const type = (keys: string[], dec = true) => keys.reduce((t, k) => pressAmountKey(t, k, dec), '');
+    expect(type(['1', '7', '8'])).toBe('178');
+    expect(type([',', '5'])).toBe('0,5');
+    expect(type(['1', '2', ',', '3', '4', '5'])).toBe('12,34');
+    expect(type(['1', ',', ','])).toBe('1,');
+    expect(type(['0', '0', '7'])).toBe('7');
+    expect(type(['1', '5', ','], false)).toBe('15');
+    expect(type(['1', '2', ',', 'back', 'back'])).toBe('1');
+    expect(type(['9', '9', '9', '9', '9', '9', '9', '9'])).toBe('9999999');
   });
   test('parseig tolerant d’imports', () => {
     expect(parseAmountToCents('12,34')).toBe(1234);

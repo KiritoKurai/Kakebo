@@ -10,7 +10,7 @@ import { Card, SectionTitle, PillButton } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { Keypad } from '../components/Keypad';
 import { ThemeSetting } from '../data/types';
-import { digitsToCents, formatCents } from '../lib/money';
+import { digitsToCents, formatCents, digitsDisplay, centsToDigits } from '../lib/money';
 
 export function ConfigScreen() {
   const { palette } = useTheme();
@@ -142,13 +142,13 @@ export function ConfigScreen() {
           <PillButton
             small kind="soft" icon="pencil"
             label={k.currentBasis != null ? 'Canvia' : 'Afegeix'}
-            onPress={() => { setBasisEdit((s) => !s); setBasisDigits(k.currentBasis ? String(k.currentBasis) : ''); }}
+            onPress={() => { setBasisEdit((s) => !s); setBasisDigits(k.currentBasis ? centsToDigits(k.currentBasis) : ''); }}
           />
         </View>
         {basisEdit ? (
           <View style={{ gap: 10 }}>
             <Text style={styles.sheetAmount}>
-              {(digitsToCents(basisDigits) / 100).toLocaleString('ca-ES', { minimumFractionDigits: 2 })} €
+              {digitsDisplay(basisDigits)} €
             </Text>
             <Keypad value={basisDigits} onChange={setBasisDigits} keyHeight={42} />
             <PillButton
@@ -192,10 +192,10 @@ export function ConfigScreen() {
             </View>
             <Text style={styles.sheetAmount}>
               {goalMode === 'import'
-                ? `${(digitsToCents(goalDigits) / 100).toLocaleString('ca-ES', { minimumFractionDigits: 2 })} €`
+                ? `${digitsDisplay(goalDigits)} €`
                 : `${Math.min(90, Math.round(digitsToCents(goalDigits) / 100))} %`}
             </Text>
-            <Keypad value={goalDigits} onChange={setGoalDigits} keyHeight={42} />
+            <Keypad value={goalDigits} onChange={setGoalDigits} keyHeight={42} decimal={goalMode === 'import'} />
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <View style={{ flex: 1 }}>
                 <PillButton kind="ghost" label="Sense objectiu" onPress={async () => { await k.completeOnboarding({ savingsGoalCents: null, savingsGoalPct: null }); setGoalEdit(false); }} />
@@ -231,7 +231,7 @@ export function ConfigScreen() {
       </Card>
 
       <Text style={{ color: palette.textFaint, fontSize: 12, textAlign: 'center', marginTop: 12, lineHeight: 17 }}>
-        Kakebo 1.1.0{Platform.OS === 'android' ? ' · Android' : ''}{'\n'}Dades locals al dispositiu. Sense compte ni núvol.
+        Kakebo 1.1.1{Platform.OS === 'android' ? ' · Android' : ''}{'\n'}Dades locals al dispositiu. Sense compte ni núvol.
       </Text>
       <View style={{ height: 24 }} />
     </ScrollView>

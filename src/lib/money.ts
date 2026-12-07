@@ -24,23 +24,46 @@ export function formatCentsCompact(cents: number): string {
   return fmt.format(cents / 100);
 }
 
-// Entrada des del teclat numèric: string de dígits → cèntims
-export function digitsToCents(digits: string): number {
-  const clean = digits.replace(/[^0-9]/g, '');
-  if (clean === '') return 0;
-  return parseInt(clean, 10);
+// Entrada des del teclat: el text tal com l'escrius, amb coma decimal.
+// Primer els euros, després la coma i els cèntims: "1234", "12,5", "0,99".
+export const MAX_INT_DIGITS = 7;
+
+export function digitsToCents(text: string): number {
+  const m = text.replace(/[^0-9,]/g, '').match(/^(\d*)(?:,(\d{0,2}))?/);
+  const ent = m?.[1] || '0';
+  const dec = (m?.[2] ?? '').padEnd(2, '0');
+  return parseInt(ent, 10) * 100 + parseInt(dec, 10);
 }
 
+// Per editar un import existent: 1250 → "12,50", 1200 → "12"
 export function centsToDigits(cents: number): string {
-  return cents > 0 ? String(cents) : '';
+  if (cents <= 0) return '';
+  const e = Math.floor(cents / 100);
+  const r = cents % 100;
+  return r ? `${e},${r < 10 ? '0' : ''}${r}` : String(e);
 }
 
-// Format de l'import mentre s'escriu al teclat: dígits → "12,34"
-export function digitsDisplay(digits: string): string {
-  const cents = digitsToCents(digits);
-  const euros = Math.floor(cents / 100);
-  const rest = cents % 100;
-  return `${euros},${rest < 10 ? '0' : ''}${rest}`;
+// Una tecla del teclat aplicada al text: dígit, coma o esborrar
+export function pressAmountKey(text: string, key: string, allowDecimal = true): string {
+  if (key === 'back') return text.slice(0, -1);
+  if (key === ',') {
+    if (!allowDecimal || text.includes(',')) return text;
+    return (text === '' ? '0' : text) + ',';
+  }
+  if (!/^\d$/.test(key)) return text;
+  if (text.includes(',')) {
+    return text.split(',')[1].length >= 2 ? text : text + key;
+  }
+  const next = (text === '0' ? '' : text) + key;
+  return next.length > MAX_INT_DIGITS ? text : next;
+}
+
+// Com es veu mentre s'escriu: "1234,5" → "1.234,5" (sense omplir decimals)
+export function digitsDisplay(text: string): string {
+  if (text === '') return '0';
+  const [e, d] = text.split(',');
+  const ent = (e || '0').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return d === undefined ? ent : `${ent},${d}`;
 }
 
 // Parseig tolerant d'import textual (CSV/importació): "12,34", "12.34", "1.234,56"

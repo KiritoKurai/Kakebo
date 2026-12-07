@@ -15,7 +15,7 @@ import {
 } from '../lib/finance';
 import { previousPeriods, todayStr, daysBetween, formatLong } from '../lib/dates';
 import { pendingFixedInPeriod } from '../lib/recurring';
-import { formatCents, formatCentsCompact, digitsToCents } from '../lib/money';
+import { formatCents, formatCentsCompact, digitsToCents, digitsDisplay, centsToDigits } from '../lib/money';
 import { recommendSavings } from '../lib/recommend';
 import { Transaction } from '../data/types';
 import { GRADIENT_PRIMARY } from '../theme/palette';
@@ -166,9 +166,11 @@ export function ResumScreen() {
               </View>
               <View style={styles.heroRow}>
                 <Text style={styles.heroSub}>
-                  {formatCentsCompact(expenseCents)} de {formatCentsCompact(budget)}
+                  {budget === 0 && goalTarget > 0
+                    ? `L'objectiu (${formatCentsCompact(goalTarget)}) supera la base (${formatCentsCompact(incomeBasis)})`
+                    : `${formatCentsCompact(expenseCents)} de ${formatCentsCompact(budget)}`}
                 </Text>
-                {safeDaily != null && daysLeft > 0 ? (
+                {safeDaily != null && daysLeft > 0 && budget > 0 ? (
                   <Text style={styles.heroSub}>
                     {formatCents(Math.max(safeDaily, 0))}/dia · {daysLeft} dies
                   </Text>
@@ -190,7 +192,7 @@ export function ResumScreen() {
       </Card>
 
       {/* Base d'ingressos del mes (el que vas cobrar el mes passat) */}
-      {incomeBasis <= 0 ? (
+      {incomeBasis <= 0 || editingBasis ? (
         <Card delay={60}>
           <View style={{ gap: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -198,16 +200,16 @@ export function ResumScreen() {
                 <Icon name="wallet" size={20} color={palette.primary} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.cardTitle, { color: palette.text }]}>Què vas cobrar el mes passat?</Text>
+                <Text style={[styles.cardTitle, { color: palette.text }]}>Quant vas cobrar el mes passat?</Text>
                 <Text style={{ color: palette.textSoft, fontSize: 13, lineHeight: 18 }}>
-                  És la base del pressupost d'aquest mes. La poso a l'1 de cada mes.
+                  És la base del pressupost d'aquest mes. Te la tornaré a demanar l'1 de cada mes.
                 </Text>
               </View>
             </View>
             {editingBasis ? (
               <View style={{ gap: 10 }}>
                 <Text style={[styles.basisAmount, { color: palette.text }]}>
-                  {(digitsToCents(basisEdit) / 100).toLocaleString('ca-ES', { minimumFractionDigits: 2 })} €
+                  {digitsDisplay(basisEdit)} €
                 </Text>
                 <Keypad value={basisEdit} onChange={setBasisEdit} keyHeight={48} />
                 <PillButton
@@ -222,6 +224,9 @@ export function ResumScreen() {
                     }
                   }}
                 />
+                {incomeBasis > 0 ? (
+                  <PillButton kind="ghost" label="Cancel·la" onPress={() => setEditingBasis(false)} />
+                ) : null}
               </View>
             ) : (
               <PillButton label="Afegeix la base del mes" icon="plus" onPress={() => setEditingBasis(true)} />
@@ -276,15 +281,16 @@ export function ResumScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Icon name="target" size={18} color={palette.primary} />
-                <Text style={[styles.cardTitle, { color: palette.text }]}>Marge d'estalvi del mes</Text>
+                <Text style={[styles.cardTitle, { color: palette.text }]}>Marge d'estalvi</Text>
               </View>
               <Text style={{ color: palette.textSoft, fontSize: 13 }}>
                 {formatCents(monthSaved)} / {formatCents(goalTarget)}
               </Text>
             </View>
             <ProgressBar progress={Math.max(0, monthSaved) / goalTarget} color={palette.primary} />
-            <Text style={{ color: palette.textFaint, fontSize: 11 }}>
-              Provisional: saldo menys {formatCents(pendingFixed)} de fixos pendents.
+            <Text style={{ color: palette.textFaint, fontSize: 11.5, lineHeight: 16 }}>
+              Base del mes {formatCents(incomeBasis)} − despeses {formatCents(expenseCents)}
+              {pendingFixed > 0 ? ` − fixos pendents ${formatCents(pendingFixed)}` : ''}. És provisional fins a final de mes.
             </Text>
             <Text style={{ color: palette.textSoft, fontSize: 13, lineHeight: 18 }}>
               {monthSaved >= goalTarget
@@ -295,6 +301,15 @@ export function ResumScreen() {
                   ? `Et falten ${formatCents(goalTarget - monthSaved)}. Cada euro compta.`
                   : 'De moment el mes no deixa marge; mira els avisos de sota.'}
             </Text>
+            {!editingBasis ? (
+              <Pressable
+                hitSlop={8}
+                onPress={() => { setBasisEdit(centsToDigits(incomeBasis)); setEditingBasis(true); }}
+                style={{ alignSelf: 'flex-start' }}
+              >
+                <Text style={{ color: palette.primary, fontSize: 13, fontWeight: '700' }}>Corregeix la base del mes</Text>
+              </Pressable>
+            ) : null}
           </View>
         </Card>
       ) : null}

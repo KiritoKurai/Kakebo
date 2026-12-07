@@ -1,1 +1,0 @@
-__d(function(g,r,i,_a,m,e,d){"use strict";Object.defineProperty(e,'__esModule',{value:!0}),e.shareText=async function(t,c,n){const o=new Blob([c],{type:n}),a=URL.createObjectURL(o),l=document.createElement('a');l.href=a,l.download=t,l.click(),URL.revokeObjectURL(a)}},936,[]);

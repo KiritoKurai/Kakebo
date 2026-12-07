@@ -171,7 +171,7 @@ function demoData() {
     savingsGoalCents: 30000,
     savingsGoalPct: null,
     theme: 'system',
-    onboarded: true,
+    onboarded: !(typeof window !== 'undefined' && window.location?.search?.includes('onboarding')),
   };
 
   return { accounts, categories, recurring, transactions, goals, basisMap, settings };

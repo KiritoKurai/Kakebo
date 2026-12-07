@@ -8,6 +8,7 @@ import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { useKakebo } from '../data/RepoContext';
 import { useTheme } from '../theme/ThemeContext';
 import { Keypad } from '../components/Keypad';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../components/Icon';
 import { CategoryPicker, ChipRow, DateStrip, FormField, TypeToggle } from '../components/forms';
 import { digitsDisplay, digitsToCents, centsToDigits } from '../lib/money';
@@ -23,6 +24,7 @@ export function AfegirScreen() {
   const navigation = useNavigation();
   const route = useRoute<RouteProp<{ Afegir: AfegirParams }, 'Afegir'>>();
   const edit = route.params?.edit ?? null;
+  const insets = useSafeAreaInsets();
 
   const [type, setType] = useState<'despesa' | 'ingres'>(edit?.type ?? 'despesa');
   const [isRefund, setIsRefund] = useState<boolean>(edit != null && edit.amountCents < 0);
@@ -75,7 +77,7 @@ export function AfegirScreen() {
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
       <ScrollView
         style={{ flex: 1, backgroundColor: palette.bg }}
-        contentContainerStyle={styles.container}
+        contentContainerStyle={[styles.container, edit && { paddingBottom: 32 + insets.bottom }]}
         keyboardShouldPersistTaps="handled"
       >
         <TypeToggle

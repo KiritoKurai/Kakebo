@@ -1,7 +1,8 @@
 // Onboarding de primer arranc: benvinguda, base del mes i objectiu d'estalvi.
 
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeInDown, FadeIn } from 'react-native-reanimated';
 import { useKakebo } from '../data/RepoContext';
@@ -9,7 +10,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { Icon } from '../components/Icon';
 import { Keypad } from '../components/Keypad';
 import { PillButton } from '../components/ui';
-import { digitsToCents } from '../lib/money';
+import { digitsToCents, digitsDisplay } from '../lib/money';
 import { GRADIENT_PRIMARY } from '../theme/palette';
 
 export function OnboardingScreen() {
@@ -20,17 +21,18 @@ export function OnboardingScreen() {
   const [goalMode, setGoalMode] = useState<'import' | 'pct'>('import');
   const [goalDigits, setGoalDigits] = useState('');
   const [busy, setBusy] = useState(false);
+  const insets = useSafeAreaInsets();
 
-  const finish = async (withData: boolean) => {
+  const finish = async (withGoal: boolean) => {
     setBusy(true);
     try {
       const patch: Parameters<typeof k.completeOnboarding>[0] = {};
-      if (withData) {
-        const income = digitsToCents(incomeDigits);
-        if (income > 0) {
-          patch.monthlyIncomeCents = income;
-          await k.setBasisForPeriod(k.currentPeriod.key, income);
-        }
+      const income = digitsToCents(incomeDigits);
+      if (income > 0) {
+        patch.monthlyIncomeCents = income;
+        await k.setBasisForPeriod(k.currentPeriod.key, income);
+      }
+      if (withGoal) {
         const goal = digitsToCents(goalDigits);
         if (goal > 0) {
           if (goalMode === 'import') patch.savingsGoalCents = goal;
@@ -46,27 +48,40 @@ export function OnboardingScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: palette.bg }}>
-      <LinearGradient colors={[...GRADIENT_PRIMARY]} start={{ x: 0, y: 0 }} end={{ x: 1.1, y: 1 }} style={styles.heroBand}>
-        <Animated.View entering={FadeIn.duration(700)} style={{ alignItems: 'center', gap: 12 }}>
-          <View style={styles.logoCircle}>
-            <Icon name="wallet" size={42} color="#FFF" strokeWidth={2} />
+      {step === 0 ? (
+        <LinearGradient colors={[...GRADIENT_PRIMARY]} start={{ x: 0, y: 0 }} end={{ x: 1.1, y: 1 }} style={[styles.heroBand, { paddingTop: insets.top + 36 }]}>
+          <Animated.View entering={FadeIn.duration(700)} style={{ alignItems: 'center', gap: 12 }}>
+            <View style={styles.logoCircle}>
+              <Icon name="wallet" size={42} color="#FFF" strokeWidth={2} />
+            </View>
+            <Text style={styles.appName}>Kakebo</Text>
+            <Text style={styles.tagline}>El teu quadern de despeses, amb mètode</Text>
+          </Animated.View>
+        </LinearGradient>
+      ) : (
+        <LinearGradient colors={[...GRADIENT_PRIMARY]} start={{ x: 0, y: 0 }} end={{ x: 1.1, y: 1 }} style={[styles.heroSmall, { paddingTop: insets.top + 14 }]}>
+          <View style={styles.logoSmall}>
+            <Icon name="wallet" size={20} color="#FFF" strokeWidth={2} />
           </View>
-          <Text style={styles.appName}>Kakebo</Text>
-          <Text style={styles.tagline}>El teu quadern de despeses, amb mètode</Text>
-        </Animated.View>
-      </LinearGradient>
+          <Text style={styles.appNameSmall}>Kakebo</Text>
+        </LinearGradient>
+      )}
 
-      <View style={styles.body}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 16 }]}
+        keyboardShouldPersistTaps="handled"
+      >
         {step === 0 ? (
           <Animated.View entering={FadeInDown.duration(400)} style={{ gap: 18, flex: 1 }}>
-            <Text style={[styles.h1, { color: palette.text }]}>Sap on van els teus diners</Text>
+            <Text style={[styles.h1, { color: palette.text }]}>Descobreix on van els teus diners</Text>
             <View style={{ gap: 14 }}>
-              <Feature icon="chart" color="#7C3AED" title="Pressupost del mes clar" text="Què et queda i quant pots gastar cada dia, d'un cop d'ull." />
-              <Feature icon="sparkle" color="#F59E0B" title="Estalvi amb criteri" text="Et recomano quant apartar segons els teus ingressos i fixos, i t'explico d'on surt la xifra." />
-              <Feature icon="info" color="#FB7185" title="Avisos sense alarmisme" text="Et dic quan una categoria se'n va del teu ritme habitual, només quan hi ha dades per saber-ho." />
+              <Feature icon="chart" color="#7C3AED" title="Un pressupost clar cada mes" text="Quant et queda i quant pots gastar cada dia, d'un cop d'ull." />
+              <Feature icon="sparkle" color="#F59E0B" title="Estalvi amb criteri" text="Et recomano quant apartar segons els teus ingressos i despeses fixes, i t'explico d'on surt la xifra." />
+              <Feature icon="info" color="#FB7185" title="Avisos sense alarmisme" text="T'aviso quan una categoria es desvia del teu ritme habitual, però només quan hi ha prou dades per saber-ho." />
             </View>
             <Text style={{ color: palette.textFaint, fontSize: 12.5, lineHeight: 18 }}>
-              Tot queda guardat al teu mòbil. Sense comptes, sense núvol, sense banc connectat.
+              Tot es guarda al teu mòbil: no cal crear cap compte, no hi ha núvol i no es connecta al banc.
             </Text>
             <View style={{ flex: 1 }} />
             <PillButton label="Comencem" icon="chevron-right" onPress={() => setStep(1)} />
@@ -75,17 +90,17 @@ export function OnboardingScreen() {
 
         {step === 1 ? (
           <Animated.View entering={FadeInDown.duration(400)} style={{ gap: 14, flex: 1 }}>
-            <Text style={[styles.h1, { color: palette.text }]}>Què vas cobrar el mes passat?</Text>
+            <Text style={[styles.h1, { color: palette.text }]}>Quant vas cobrar el mes passat?</Text>
             <Text style={{ color: palette.textSoft, fontSize: 14, lineHeight: 20 }}>
-              Kakebo pressuposta cada mes amb els ingressos del mes anterior: així sempre gastes diners que ja tens. Ho podràs corregir l'1 de cada mes.
+              Kakebo fa el pressupost de cada mes amb el que vas ingressar el mes anterior: així sempre gastes diners que ja tens. Escriu els euros, i si cal, la coma i els cèntims. L'1 de cada mes el podràs corregir.
             </Text>
             <Text style={[styles.bigAmount, { color: digitsToCents(incomeDigits) > 0 ? palette.text : palette.textFaint }]}>
-              {(digitsToCents(incomeDigits) / 100).toLocaleString('ca-ES', { minimumFractionDigits: 2 })} €
+              {digitsDisplay(incomeDigits)} €
             </Text>
             <Keypad value={incomeDigits} onChange={setIncomeDigits} keyHeight={48} />
             <View style={{ flex: 1 }} />
             <PillButton label="Següent" icon="chevron-right" onPress={() => setStep(2)} />
-            <PillButton kind="ghost" label="Ho faré després" onPress={() => setStep(2)} />
+            <PillButton kind="ghost" label="Ho faré després" onPress={() => { setIncomeDigits(''); setStep(2); }} />
           </Animated.View>
         ) : null}
 
@@ -93,7 +108,7 @@ export function OnboardingScreen() {
           <Animated.View entering={FadeInDown.duration(400)} style={{ gap: 14, flex: 1 }}>
             <Text style={[styles.h1, { color: palette.text }]}>Vols un objectiu d'estalvi?</Text>
             <Text style={{ color: palette.textSoft, fontSize: 14, lineHeight: 20 }}>
-              Tria un import mensual o un percentatge dels ingressos. Si no ho tens clar, deixa-ho en blanc: quan tingui dades te'n recomanaré un.
+              Tria un import al mes o un percentatge dels ingressos. Si no ho tens clar, deixa-ho en blanc: quan tingui prou dades, te'n recomanaré un.
             </Text>
             <View style={[styles.goalToggle, { backgroundColor: palette.bgSoft }]}>
               {(['import', 'pct'] as const).map((m) => (
@@ -110,13 +125,13 @@ export function OnboardingScreen() {
             </View>
             <Text style={[styles.bigAmount, { color: digitsToCents(goalDigits) > 0 ? palette.text : palette.textFaint }]}>
               {goalMode === 'import'
-                ? `${(digitsToCents(goalDigits) / 100).toLocaleString('ca-ES', { minimumFractionDigits: 2 })} €`
+                ? `${digitsDisplay(goalDigits)} €`
                 : `${Math.min(90, Math.round(digitsToCents(goalDigits) / 100))} %`}
             </Text>
-            <Keypad value={goalDigits} onChange={setGoalDigits} keyHeight={48} />
+            <Keypad value={goalDigits} onChange={setGoalDigits} keyHeight={48} decimal={goalMode === 'import'} />
             <View style={{ flex: 1 }} />
-            <PillButton label={busy ? 'Preparant…' : 'Obre la meva Kakebo'} icon="check" onPress={() => finish(true)} />
-            <PillButton kind="ghost" label="Comença sense objectiu" onPress={() => finish(true)} />
+            <PillButton label={busy ? 'Un moment…' : 'Som-hi!'} icon="check" onPress={() => finish(true)} />
+            <PillButton kind="ghost" label="Comença sense objectiu" onPress={() => finish(false)} />
           </Animated.View>
         ) : null}
 
@@ -125,7 +140,7 @@ export function OnboardingScreen() {
             <View key={i} style={[styles.dot, { backgroundColor: i === step ? palette.primary : palette.border, width: i === step ? 22 : 8 }]} />
           ))}
         </View>
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -146,7 +161,16 @@ function Feature({ icon, color, title, text }: { icon: string; color: string; ti
 }
 
 const styles = StyleSheet.create({
-  heroBand: { paddingTop: 72, paddingBottom: 40, alignItems: 'center', borderBottomLeftRadius: 32, borderBottomRightRadius: 32 },
+  heroBand: { paddingBottom: 36, alignItems: 'center', borderBottomLeftRadius: 32, borderBottomRightRadius: 32 },
+  heroSmall: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingBottom: 14,
+    borderBottomLeftRadius: 24, borderBottomRightRadius: 24,
+  },
+  logoSmall: {
+    width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.18)',
+    alignItems: 'center', justifyContent: 'center',
+  },
+  appNameSmall: { color: '#FFF', fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
   logoCircle: {
     width: 84, height: 84, borderRadius: 42,
     backgroundColor: 'rgba(255,255,255,0.18)',
@@ -155,7 +179,7 @@ const styles = StyleSheet.create({
   },
   appName: { color: '#FFF', fontSize: 34, fontWeight: '800', letterSpacing: -0.5 },
   tagline: { color: 'rgba(255,255,255,0.9)', fontSize: 14.5, fontWeight: '500' },
-  body: { flex: 1, padding: 22, gap: 8 },
+  body: { flexGrow: 1, padding: 22, gap: 8 },
   h1: { fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },
   bigAmount: { fontSize: 34, fontWeight: '800', textAlign: 'center', fontVariant: ['tabular-nums'] },
   goalToggle: { flexDirection: 'row', borderRadius: 12, padding: 4, gap: 4 },

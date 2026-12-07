@@ -48,7 +48,7 @@ export function MesScreen() {
         ))}
       </Card>
       <Text style={{ color: palette.textFaint, fontSize: 12, textAlign: 'center', marginTop: 14 }}>
-        Kakebo 1.1.0 · Les dades només viuen al teu mòbil
+        Kakebo 1.1.1 · Les dades només viuen al teu mòbil
       </Text>
     </ScrollView>
   );
