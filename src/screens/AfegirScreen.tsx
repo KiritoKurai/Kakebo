@@ -77,7 +77,7 @@ export function AfegirScreen() {
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
       <ScrollView
         style={{ flex: 1, backgroundColor: palette.bg }}
-        contentContainerStyle={[styles.container, edit && { paddingBottom: 32 + insets.bottom }]}
+        contentContainerStyle={[styles.container, { paddingTop: insets.top + 12 }, edit && { paddingBottom: 32 + insets.bottom }]}
         keyboardShouldPersistTaps="handled"
       >
         <TypeToggle

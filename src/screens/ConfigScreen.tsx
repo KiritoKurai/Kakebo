@@ -231,7 +231,7 @@ export function ConfigScreen() {
       </Card>
 
       <Text style={{ color: palette.textFaint, fontSize: 12, textAlign: 'center', marginTop: 12, lineHeight: 17 }}>
-        Kakebo 1.2.0{Platform.OS === 'android' ? ' · Android' : ''}{'\n'}Dades locals al dispositiu. Sense compte ni núvol.
+        Kakebo 1.2.1{Platform.OS === 'android' ? ' · Android' : ''}{'\n'}Dades locals al dispositiu. Sense compte ni núvol.
       </Text>
       <View style={{ height: 24 }} />
     </ScrollView>

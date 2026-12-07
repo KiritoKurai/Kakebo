@@ -4,7 +4,7 @@ import { NavigationContainer, DefaultTheme, DarkTheme, Theme as NavTheme, create
 import KakeboShare from './modules/kakebo-share';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFonts, SpaceGrotesk_500Medium, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
@@ -92,6 +92,9 @@ function AddButton({ onPress, accessibilityLabel }: { onPress?: (e?: any) => voi
 
 function MainTabs() {
   const { palette, isDark } = useTheme();
+  // Botons de navegació (3 botons) o gestos: la barra de pestanyes queda per sobre
+  const insets = useSafeAreaInsets();
+  const bottomPad = Math.max(insets.bottom, 8);
   return (
     <Tab.Navigator
       screenOptions={{
@@ -102,8 +105,8 @@ function MainTabs() {
           backgroundColor: palette.tabBar,
           borderTopColor: palette.border,
           borderTopWidth: StyleSheet.hairlineWidth,
-          height: 64,
-          paddingBottom: 8,
+          height: 56 + bottomPad,
+          paddingBottom: bottomPad,
           paddingTop: 6,
           elevation: 0,
           shadowOpacity: 0,
@@ -148,6 +151,7 @@ function Root() {
   const k = useKakebo();
   const { palette, isDark } = useTheme();
   const checkShared = useSharedFiles(k.ready && k.settings.onboarded);
+  const insets = useSafeAreaInsets();
 
   const navTheme: NavTheme = {
     ...(isDark ? DarkTheme : DefaultTheme),
@@ -184,6 +188,10 @@ function Root() {
       ) : (
         <OnboardingScreen />
       )}
+      {k.settings.onboarded && insets.top > 0 ? (
+        // Fons sota la barra d'estat: el contingut que es desplaça no queda sota el rellotge
+        <View pointerEvents="none" style={[styles.statusScrim, { height: insets.top, backgroundColor: palette.bg }]} />
+      ) : null}
       <StatusBar style={isDark ? 'light' : 'dark'} />
     </NavigationContainer>
   );
@@ -217,6 +225,7 @@ const styles = StyleSheet.create({
   splash: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   splashLogo: { width: 88, height: 88, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   splashName: { fontSize: 30, fontWeight: '800', marginTop: 14, letterSpacing: -0.5 },
+  statusScrim: { position: 'absolute', top: 0, left: 0, right: 0 },
   addWrap: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   addBtn: {
     width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center',

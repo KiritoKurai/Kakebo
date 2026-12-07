@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../theme/ThemeContext';
 import { Card } from '../components/ui';
@@ -18,12 +19,13 @@ const ITEMS = [
 ];
 
 export function MesScreen() {
+  const insets = useSafeAreaInsets();
   const { palette } = useTheme();
   const nav = useNavigation<any>();
   const k = useKakebo();
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: palette.bg }} contentContainerStyle={styles.container}>
+    <ScrollView style={{ flex: 1, backgroundColor: palette.bg }} contentContainerStyle={[styles.container, { paddingTop: insets.top + 12, paddingBottom: 28 }]}>
       <Text style={[styles.title, { color: palette.text }]}>Més</Text>
       <Card style={{ paddingVertical: 4, paddingHorizontal: 4 }}>
         {ITEMS.map((it, i) => (
@@ -48,7 +50,7 @@ export function MesScreen() {
         ))}
       </Card>
       <Text style={{ color: palette.textFaint, fontSize: 12, textAlign: 'center', marginTop: 14 }}>
-        Kakebo 1.2.0 · Les dades només viuen al teu mòbil
+        Kakebo 1.2.1 · Les dades només viuen al teu mòbil
       </Text>
     </ScrollView>
   );

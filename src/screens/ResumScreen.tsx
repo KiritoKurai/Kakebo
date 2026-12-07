@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import { useKakebo } from '../data/RepoContext';
@@ -29,6 +30,7 @@ function greeting(): string {
 }
 
 export function ResumScreen() {
+  const insets = useSafeAreaInsets();
   const { palette } = useTheme();
   const k = useKakebo();
   const nav = useNavigation<any>();
@@ -145,7 +147,7 @@ export function ResumScreen() {
   const catOf = (id: number) => k.categories.find((c) => c.id === id);
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: palette.bg }} contentContainerStyle={styles.container}>
+    <ScrollView style={{ flex: 1, backgroundColor: palette.bg }} contentContainerStyle={[styles.container, { paddingTop: insets.top + 12, paddingBottom: 28 }]}>
       <Text style={[styles.hello, { color: palette.textFaint }]}>{greeting()} · {formatLong(today)}</Text>
       <Text style={[styles.title, { color: palette.text }]}>El teu mes</Text>
       <Text style={[styles.period, { color: palette.textSoft }]}>{period.label}</Text>

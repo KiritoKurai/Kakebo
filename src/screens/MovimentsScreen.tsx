@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useKakebo } from '../data/RepoContext';
 import { useTheme } from '../theme/ThemeContext';
@@ -15,6 +16,7 @@ import { Transaction } from '../data/types';
 type Filter = 'tot' | 'despesa' | 'ingres';
 
 export function MovimentsScreen() {
+  const insets = useSafeAreaInsets();
   const { palette } = useTheme();
   const k = useKakebo();
   const nav = useNavigation<any>();
@@ -48,7 +50,7 @@ export function MovimentsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: palette.bg }}>
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentContainerStyle={[styles.container, { paddingTop: insets.top + 12, paddingBottom: 28 }]}>
         {/* Capçalera de període */}
         <View style={styles.periodBar}>
           <Pressable onPress={() => k.setPeriodOffset(k.periodOffset + 1)} hitSlop={12} style={styles.periodBtn}>

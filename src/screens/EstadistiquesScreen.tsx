@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKakebo } from '../data/RepoContext';
 import { useTheme } from '../theme/ThemeContext';
 import { Card, SectionTitle, EmptyState, ProgressBar } from '../components/ui';
@@ -12,6 +13,7 @@ import { previousPeriods, todayStr, daysBetween, MONTHS_CA, parseDate } from '..
 import { formatCents, formatCentsCompact } from '../lib/money';
 
 export function EstadistiquesScreen() {
+  const insets = useSafeAreaInsets();
   const { palette } = useTheme();
   const k = useKakebo();
   const [months, setMonths] = useState<MonthBar[]>([]);
@@ -76,7 +78,7 @@ export function EstadistiquesScreen() {
   const hasAnyData = months.some((m) => m.incomeCents > 0 || m.expenseCents > 0);
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: palette.bg }} contentContainerStyle={styles.container}>
+    <ScrollView style={{ flex: 1, backgroundColor: palette.bg }} contentContainerStyle={[styles.container, { paddingTop: insets.top + 12, paddingBottom: 28 }]}>
       {/* Capçalera de període */}
       <View style={styles.periodBar}>
         <Pressable onPress={() => k.setPeriodOffset(k.periodOffset + 1)} hitSlop={12} style={{ padding: 8 }}>
