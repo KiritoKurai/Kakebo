@@ -195,7 +195,7 @@ export function ResumScreen() {
       </Card>
 
       {/* Base d'ingressos del mes (el que vas cobrar el mes passat) */}
-      {incomeBasis <= 0 || editingBasis ? (
+      {(k.basisReady && incomeBasis <= 0) || editingBasis ? (
         <Card delay={60}>
           <View style={{ gap: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

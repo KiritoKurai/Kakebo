@@ -35,6 +35,7 @@ export interface KakeboContextValue {
   currentPeriod: Period;
   currentBasis: number | null; // la que has posat tu o, si no, l'automàtica
   currentBasisSource: 'manual' | 'auto' | null; // auto = nòmina del període anterior
+  basisReady: boolean; // ja s'ha calculat la base automàtica
   previousPeriodLabel: string;
   // Ingressos d'un període per als gràfics: la base manual o, si no n'hi ha,
   // la nòmina cobrada el període anterior.
@@ -96,6 +97,7 @@ export function KakeboProvider({ children }: { children: React.ReactNode }) {
   const [basisMap, setBasisMap] = useState<Record<string, number>>({});
   const [loadSeq, setLoadSeq] = useState(0);
   const [prevIncome, setPrevIncome] = useState(0);
+  const [basisReady, setBasisReady] = useState(false);
   const initDone = useRef(false);
 
   const startDay = settings.monthStartDay;
@@ -170,7 +172,10 @@ export function KakeboProvider({ children }: { children: React.ReactNode }) {
     (async () => {
       const txs = await repo.txBetween(prevPeriod.start, prevPeriod.end);
       const payroll = categories.filter((c) => c.kind === 'ingres' && c.name === 'Nòmina').map((c) => c.id);
-      if (alive) setPrevIncome(incomeForBasis(txs, payroll));
+      if (alive) {
+        setPrevIncome(incomeForBasis(txs, payroll));
+        setBasisReady(true);
+      }
     })();
     return () => { alive = false; };
   }, [ready, prevPeriod.key, loadSeq, categories]);
@@ -186,7 +191,7 @@ export function KakeboProvider({ children }: { children: React.ReactNode }) {
     categories: categories.filter((c) => !c.archived),
     allCategories: categories,
     goals, recurring, period, periodOffset, periodTxs, basis, currentPeriod, currentBasis,
-    currentBasisSource, previousPeriodLabel,
+    currentBasisSource, previousPeriodLabel, basisReady,
     basisFor: async (p) => {
       if (basisMap[p.key] != null) return basisMap[p.key];
       const prev = previousPeriods(p, 1, startDay)[0];

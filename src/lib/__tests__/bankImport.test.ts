@@ -107,6 +107,14 @@ describe('previsualització', () => {
     expect(rows.filter((r) => r.date === '2026-11-30' && r.amountCents === 5000)[0].status).toBe('nou');
   });
 
+  test('un apunt fet a mà l\'endemà també compta com a repetit', () => {
+    const manual: Transaction[] = [
+      { id: 9, type: 'despesa', amountCents: 2500, categoryId: 12, accountId: 1, date: '2026-11-30', note: 'Primark', recurringId: null, createdAt: '' },
+    ];
+    const rows = buildPreview(f, {}, cats, manual);
+    expect(rows.find((r) => r.key === 'PRIMARK CENTRE')!.status).toBe('duplicat');
+  });
+
   test('tornar a importar el mateix fitxer no duplica res', () => {
     const first = buildPreview(f, {}, cats, []).filter((r) => r.selected);
     const existing: Transaction[] = first.map((r, i) => ({

@@ -115,7 +115,12 @@ export function ImportarScreen() {
         if (r.source !== 'defecte' && !isGenericConcept(r.key)) learn[r.key] = r.categoryId;
       }
       const n = await k.importBankTxs(txs, learn);
-      Alert.alert('Fet!', `S’han importat ${n} moviments.`, [{ text: 'D’acord', onPress: () => nav.goBack() }]);
+      const skipped = rows.filter((r) => r.status === 'duplicat').length;
+      Alert.alert(
+        'Fet!',
+        `S’han importat ${n} moviments.${skipped ? ` ${skipped} ja hi eren i no s’han tornat a afegir.` : ''}`,
+        [{ text: 'D’acord', onPress: () => nav.goBack() }],
+      );
       setFile(null);
       setRows([]);
     } catch {

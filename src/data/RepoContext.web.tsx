@@ -34,6 +34,7 @@ export interface KakeboContextValue {
   currentPeriod: Period;
   currentBasis: number | null;
   currentBasisSource: 'manual' | 'auto' | null;
+  basisReady: boolean;
   previousPeriodLabel: string;
   basisFor: (p: Period) => Promise<number>;
   setPeriodOffset: (n: number) => void;
@@ -217,6 +218,7 @@ export function KakeboProvider({ children }: { children: React.ReactNode }) {
     currentBasis: basisMap[currentPeriod.key] ?? null,
     currentBasisSource: basisMap[currentPeriod.key] != null ? 'manual' : null,
     previousPeriodLabel: 'el mes passat',
+    basisReady: true,
     basisFor: async (p) => basisMap[p.key] ?? settings.monthlyIncomeCents ?? 0,
     setPeriodOffset,
     reload: async () => bump(),

@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
 import { useTheme } from '../theme/ThemeContext';
 import { Icon } from './Icon';
 
@@ -21,7 +21,7 @@ export function Card({
     </View>
   );
   return (
-    <Animated.View entering={FadeInDown.delay(delay).duration(350).springify()}>
+    <Animated.View entering={FadeInDown.delay(delay).duration(350).springify()} layout={LinearTransition.duration(220)}>
       {onPress ? (
         <Pressable onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
           {inner}

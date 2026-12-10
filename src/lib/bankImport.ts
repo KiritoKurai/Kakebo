@@ -261,16 +261,18 @@ export interface PreviewRow extends BankRow {
 }
 
 // Un moviment del banc ja és a Kakebo si hi ha un moviment amb el mateix
-// tipus i import el mateix dia (o fins a 3 dies de diferència si és un fix
-// generat automàticament, que sovint no cau exactament el dia del càrrec).
+// tipus i import el mateix dia, l'endemà o el dia abans (fins a 3 dies si és
+// un fix generat automàticament, que sovint no cau exactament el dia del càrrec).
 export function markDuplicates(rows: PreviewRow[], existing: Transaction[]): void {
   const used = new Set<number>();
   const byDate = [...rows].sort((a, b) => a.date.localeCompare(b.date));
   for (const r of byDate) {
     const exact = existing.find((t) => !used.has(t.id) && t.type === r.type && t.amountCents === r.amountCents && t.date === r.date);
+    // Si no és el mateix dia: un apunt fet a mà es pot haver posat un dia més
+    // tard o més d'hora (±1 dia) i un fix generat sol, fins a ±3 dies.
     const near = exact ?? existing.find(
-      (t) => !used.has(t.id) && t.recurringId != null && t.type === r.type && t.amountCents === r.amountCents
-        && Math.abs(daysBetween(t.date, r.date)) <= 3,
+      (t) => !used.has(t.id) && t.type === r.type && t.amountCents === r.amountCents
+        && Math.abs(daysBetween(t.date, r.date)) <= (t.recurringId != null ? 3 : 1),
     );
     if (near) {
       used.add(near.id);
